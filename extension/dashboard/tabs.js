@@ -6,16 +6,17 @@ import { stopChoosing } from "./choose.js";
 import { drawList, prepareList } from "./list.js";
 import * as search from "./search/panel.js";
 import { drawShops } from "./shops.js";
-import { isFinding, isSearched, itemsOf, setView, state, TABS } from "./state.js";
+import { hasForm, isFinding, isSearched, itemsOf, setView, state, TABS } from "./state.js";
 import * as statistics from "./statistics/panel.js";
 
-// Products, homes, cars and flights are apart: each tab has its own list and alerts.
+// Products, homes, cars, flights and fuel are apart: each tab has its own list and alerts.
 
 const TEXTS = {
   products: { title: "trackedItems", search: "searchItems" },
   homes: { title: "trackedHomes", search: "searchHomes", empty: "emptyHomes" },
   cars: { title: "trackedCars", search: "searchCars", empty: "emptyCars" },
   flights: { title: "trackedFlights", search: "searchFlights", empty: "emptyFlights" },
+  fuel: { title: "trackedFuel", search: "searchFuel", empty: "emptyFuel" },
 };
 
 const page = document.querySelector(".page");
@@ -36,16 +37,16 @@ export function showStats(on) {
 
 /** Which parts of the page this tab has. */
 function showParts() {
-  const flights = state.tab === "flights";
   const searched = isSearched();
   const finding = isFinding();
   page.classList.toggle("wide", searched);
   $("views").hidden = !searched;
   $("view-search").setAttribute("aria-pressed", finding);
   $("view-following").setAttribute("aria-pressed", !finding);
-  $("add-side").hidden = $("shops-section").hidden = flights || finding;
+  $("add-side").hidden = $("shops-section").hidden = hasForm() || finding;
   $("list-side").hidden = finding;
-  $("flight-side").hidden = !flights;
+  $("flight-side").hidden = state.tab !== "flights";
+  $("fuel-side").hidden = state.tab !== "fuel";
   $("search-side").hidden = !finding;
 }
 

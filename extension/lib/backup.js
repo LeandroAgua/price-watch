@@ -1,10 +1,11 @@
 import { meetsTarget } from "./engine.js";
 import { AppError } from "./errors.js";
+import { fuelOf } from "./fuel/stations.js";
 import { itemKey } from "./items.js";
 import { barcode } from "./match/codes.js";
 import { cleanPhoto } from "./photos.js";
 import { cleanFilters, searchKey } from "./search/filters.js";
-import { cleanUrl, INTERVALS } from "./sites.js";
+import { cleanUrl, FUEL, INTERVALS, siteFor } from "./sites.js";
 import { isDay } from "./time.js";
 
 // A copy of what you follow, in a file you keep. Pure functions, so they are easy to test.
@@ -43,8 +44,16 @@ function readFlight({ flight, fare }) {
   return { flight: { from, to, departure, back: back || null, adults, direct: !!direct }, fare: { v: options && fare.v, legs: fare.legs, options, usual } };
 }
 
+function readFuel({ url, fuel }) {
+  if (siteFor(url) !== FUEL || !isObject(fuel) || !fuelOf(fuel.type) || !isText(fuel.place)) return null;
+  return { fuel: { type: fuel.type, brand: null, place: fuel.place, address: "", ...pick(fuel, { brand: isText, address: isText }) } };
+}
+
+/** What each kind has besides the rest. */
+const MORE = { product: () => ({}), flight: readFlight, fuel: readFuel };
+
 function readWatch(id, saved) {
-  if (!isKey(id) || !isObject(saved) || !["product", "flight"].includes(saved.kind)) return null;
+  if (!isKey(id) || !isObject(saved) || !Object.hasOwn(MORE, saved.kind)) return null;
   if (!isText(saved.title) || !isPrice(saved.price) || !Array.isArray(saved.history)) return null;
   const history = saved.history.filter((h) => isTime(h?.t) && isPrice(h.p)).map(({ t, p }) => ({ t, p })).sort((a, b) => a.t - b.t);
   if (!history.length) return null;
@@ -54,8 +63,8 @@ function readWatch(id, saved) {
   } catch {
     return null;
   }
-  const trip = saved.kind === "flight" ? readFlight(saved) : {};
-  if (!trip || !url.startsWith("https://")) return null;
+  const more = MORE[saved.kind]({ ...saved, url });
+  if (!more || !url.startsWith("https://")) return null;
   const isYesNo = (value) => typeof value === "boolean";
   return {
     ...pick(saved, {
@@ -63,7 +72,7 @@ function readWatch(id, saved) {
       used: isYesNo, home: isYesNo, car: isYesNo, available: isYesNo, targetMet: isYesNo, paired: isYesNo,
       gtin: barcode, photo: cleanPhoto, brand: isText, mpn: isText, color: isText, year: Number.isInteger, km: (km) => [km].flat().every(Number.isFinite),
     }),
-    ...trip, id, url, kind: saved.kind, title: saved.title.slice(0, 200), price: saved.price, history,
+    ...more, id, url, kind: saved.kind, title: saved.title.slice(0, 200), price: saved.price, history,
     currency: /^[A-Z]{3}$/.test(saved.currency) ? saved.currency : "EUR",
     target: isPrice(saved.target) ? saved.target : null,
     createdAt: isTime(saved.createdAt) ? saved.createdAt : history[0].t,

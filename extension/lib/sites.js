@@ -1,4 +1,5 @@
 import { AppError } from "./errors.js";
+import { stationIn, stationSource } from "./fuel/stations.js";
 import { GENERIC } from "./shops/build.js";
 import beauty from "./shops/beauty.js";
 import books from "./shops/books.js";
@@ -17,7 +18,7 @@ import toys from "./shops/toys.js";
 // The types of shop, in the order they are shown, and the name of each (texts/).
 export const GROUPS = {
   cards: "typeCards", lego: "typeLego", games: "typeGames", books: "typeBooks", clothes: "typeClothes",
-  cars: "typeCars", homes: "typeHomes", flights: "typeFlights", tech: "typeTech", beauty: "typeBeauty",
+  cars: "typeCars", homes: "typeHomes", flights: "typeFlights", fuel: "typeFuel", tech: "typeTech", beauty: "typeBeauty",
   home: "typeHome", sport: "typeSport", jewels: "typeJewels", music: "typeMusic", drinks: "typeDrinks",
   pets: "typePets", resale: "typeResale", other: "typeOther",
 };
@@ -32,16 +33,23 @@ export const SITES = [
 export const FLIGHTS = { domain: "ignav.com", name: "Ignav", home: "https://ignav.com/", group: "flights", intervalMinutes: 360 };
 const FLIGHT_SEARCH = /^https:\/\/www\.google\.[a-z.]+\/travel\/flights/;
 
+// Stations have no page either: what we read is the official list. See fuel/.
+export const FUEL = {
+  domain: "precoscombustiveis.dgeg.gov.pt", name: "DGEG", home: "https://precoscombustiveis.dgeg.gov.pt/", group: "fuel",
+  reader: "fuel", intervalMinutes: 360, source: stationSource,
+};
+
 /** How often you can ask for, in minutes. */
 export const INTERVALS = [30, 60, 180, 360, 720, 1440];
 export const PAUSE_BETWEEN_REQUESTS_MS = 5000;
 
 const TRACKING = /^(utm_.*|gclid|gbraid|wbraid|fbclid|msclkid|gad.*)$/i;
 
-const BY_DOMAIN = new Map(SITES.map((site) => [site.domain, site]));
+const BY_DOMAIN = new Map([...SITES, FUEL].map((site) => [site.domain, site]));
 
 export function siteFor(url) {
   if (FLIGHT_SEARCH.test(url)) return FLIGHTS;
+  if (stationIn(url)) return FUEL;
   const host = new URL(url).hostname;
   // www.shop.pt, then shop.pt: no need to go through every shop.
   for (let name = host; name.includes("."); name = name.slice(name.indexOf(".") + 1)) {

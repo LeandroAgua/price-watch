@@ -1,3 +1,4 @@
+import { readStation } from "../fuel/stations.js";
 import { readJsonLd, readMeta } from "./jsonld.js";
 import { readIad, readKobo, readMicrodata, readPiscaPisca, readSapo, readStandvirtual, readSteam, readVinted } from "./shops.js";
 
@@ -15,4 +16,5 @@ export const READERS = {
   piscapisca: readPiscaPisca,
   sapo: readSapo,
   vinted: readVinted,
+  fuel: readStation,
 };

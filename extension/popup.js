@@ -1,8 +1,8 @@
 import { highlights } from "./lib/engine.js";
-import { money } from "./lib/format.js";
+import { priceText } from "./lib/format.js";
 import { setLanguage, t, translatePage } from "./lib/i18n.js";
 import { itemKey, toItems } from "./lib/items.js";
-import { cleanUrl, FLIGHTS, siteFor } from "./lib/sites.js";
+import { cleanUrl, FLIGHTS, FUEL, siteFor } from "./lib/sites.js";
 import { load } from "./lib/storage.js";
 import { call } from "./ui/call.js";
 import { removable, watchCard } from "./ui/card.js";
@@ -36,11 +36,12 @@ function addToCount(n) {
 addToCount(0);
 call("seen").catch(() => {});
 
-function moveRow({ level, title, reached, watchId, price, from, currency, ratio }) {
-  const about = reached ? t("reachedShort") : level === "record" ? t("levelRecord") : t("was", { price: money(from, currency) });
+function moveRow(move) {
+  const { level, title, reached, watchId, from, ratio } = move;
+  const about = reached ? t("reachedShort") : level === "record" ? t("levelRecord") : t("was", { price: priceText(move, from) });
   return el("button", { type: "button", className: `move-row edge-${level}`, title, onclick: () => openPage(watchId) },
     el("span", { className: "one-line", textContent: (reached ? "✓ " : "") + title }),
-    el("span", { className: "price", textContent: money(price, currency) }),
+    el("span", { className: "price", textContent: priceText(move) }),
     el("span", { className: "small muted", textContent: about }),
     levelTag(level, ratio, true));
 }
@@ -129,8 +130,8 @@ const url = await currentUrl();
 if (!url) {
   if (!items.length) status(t("openSomething"));
   showHome();
-} else if (siteFor(url) === FLIGHTS) {
-  status(t("useFlightForm"));
+} else if ([FLIGHTS, FUEL].includes(siteFor(url))) {
+  status(t(siteFor(url) === FUEL ? "useFuelForm" : "useFlightForm"));
   showHome();
 } else {
   const origins = [new URL(url).origin + "/*"];

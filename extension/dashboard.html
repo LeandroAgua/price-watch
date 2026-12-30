@@ -5,7 +5,7 @@
   <main class="page">
     <header class="row spread"><h1>PriceWatch</h1><button id="open-settings" data-t="settings"></button></header>
 
-    <nav class="tabs"><button id="tab-products"><span data-t="tabProducts"></span> <span class="count"></span></button><button id="tab-homes"><span data-t="tabHomes"></span> <span class="count"></span></button><button id="tab-cars"><span data-t="tabCars"></span> <span class="count"></span></button><button id="tab-flights"><span data-t="typeFlights"></span> <span class="count"></span></button><button id="tab-stats" data-t="tabStats"></button></nav>
+    <nav class="tabs"><button id="tab-products"><span data-t="tabProducts"></span> <span class="count"></span></button><button id="tab-homes"><span data-t="tabHomes"></span> <span class="count"></span></button><button id="tab-cars"><span data-t="tabCars"></span> <span class="count"></span></button><button id="tab-flights"><span data-t="typeFlights"></span> <span class="count"></span></button><button id="tab-fuel"><span data-t="typeFuel"></span> <span class="count"></span></button><button id="tab-stats" data-t="tabStats"></button></nav>
 
     <div class="banner row spread" id="connect" hidden>
       <p data-t="connectBanner"></p>
@@ -71,6 +71,17 @@
       </form>
       <p id="flight-message" role="status" class="small" hidden></p>
       <div id="flight-results" class="stack"></div>
+    </section>
+
+    <section class="panel stack" id="fuel-side" hidden>
+      <form id="fuel" class="row end">
+        <label class="grow"><span data-t="fuelType"></span><select id="fuel-type"></select></label>
+        <label class="grow"><span data-t="fuelPlace"></span><input id="fuel-place" list="fuel-places" autocomplete="off" spellcheck="false" required></label>
+        <button class="primary" id="fuel-search" data-t="search"></button>
+      </form>
+      <datalist id="fuel-places"></datalist>
+      <p id="fuel-message" role="status" class="small" hidden></p>
+      <div id="fuel-results" class="stack tight"></div>
     </section>
 
     <section class="stack" id="list-side">

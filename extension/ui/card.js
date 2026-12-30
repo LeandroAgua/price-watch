@@ -2,7 +2,7 @@ import { priceLevel, trend } from "../lib/engine.js";
 import { errorText } from "../lib/errors.js";
 import { isOver } from "../lib/flights/trip.js";
 import { flightAbout } from "../lib/flights/words.js";
-import { dateTime, kmText, money, shortMoney } from "../lib/format.js";
+import { dateTime, kmText, priceText, shortMoney } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { siteFor } from "../lib/sites.js";
 import { cross, el } from "./dom.js";
@@ -18,9 +18,9 @@ export function stateOf(watch, pausedUntil) {
   if (watch.error) return { kind: "bad", text: errorText(watch.error) };
   if (watch.available === false) return { text: t("soldOutNow") };
   if (watch.target == null) return { text: t("willTellLowest") };
-  const target = money(watch.target, watch.currency);
+  const target = priceText(watch, watch.target);
   if (watch.price <= watch.target) return { kind: "good", text: t("targetMet", { target }) };
-  return { text: t("willTellTarget", { target, gap: money(watch.price - watch.target, watch.currency) }) };
+  return { text: t("willTellTarget", { target, gap: priceText(watch, watch.price - watch.target) }) };
 }
 
 /** Only what needs you, not the sentence that is the same for every item. */
@@ -30,10 +30,13 @@ export const needsYou = (watch, state) => !!state.kind || isOver(watch) || watch
 function aboutOf(watch, kind) {
   const { name: site, visitOnly } = siteFor(watch.url);
   const shops = watch.offers?.length ?? 1;
+  let from = shops > 1 ? t("cheapestOf", { site, n: shops }) : site;
+  if (watch.flight) from = flightAbout(watch);
+  if (watch.fuel) from = [watch.fuel.brand, watch.fuel.place].filter(Boolean).join(" · ");
   return [
     kind === "cars" && watch.year,
     kind === "cars" && watch.km && kmText(watch.km),
-    watch.flight ? flightAbout(watch) : shops > 1 ? t("cheapestOf", { site, n: shops }) : site,
+    from,
     visitOnly && shops === 1 && t("visitOnly"),
     watch.maybe > 0 && t(watch.maybe === 1 ? "toConfirmOne" : "toConfirm", { n: watch.maybe }),
   ].filter(Boolean).join(" · ");
@@ -48,7 +51,7 @@ function stateLine(watch, pausedUntil) {
 
 /** An item. With `kind` ("homes" or "cars") it has a photo, and `graph` goes next to the price. */
 export function watchCard(watch, onclick, { pausedUntil = 0, kind = null, graph = null } = {}) {
-  const price = watch.price == null ? "–" : (kind ? shortMoney : money)(watch.price, watch.currency); // no cents in a house
+  const price = watch.price == null ? "–" : kind ? shortMoney(watch.price, watch.currency) : priceText(watch); // no cents in a house
   const level = watch.price == null ? null : priceLevel(watch, Date.now());
   const seen = checked((watch.offers?.[0] ?? watch).lastChecked); // of the price shown, not of the other shops
   const options = watch.fare?.options?.length ?? 0;

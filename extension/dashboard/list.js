@@ -11,7 +11,7 @@ import { group, shortList } from "../ui/lists.js";
 import { removeItems } from "../ui/undo.js";
 import { chooseAll, chooseCard, drawChoosing, isChoosing, startChoosing } from "./choose.js";
 import { openDetail } from "./detail/detail.js";
-import { isSearched, itemsOf, shown, state } from "./state.js";
+import { hasForm, isSearched, itemsOf, shown, state } from "./state.js";
 
 // What you follow in the open tab: searched, sorted and in groups.
 
@@ -24,11 +24,11 @@ const keyOf = (id) => (state.tab === "products" ? "" : state.tab + ":") + id;
 export function prepareList() {
   const { tab } = state;
   const flights = tab === "flights";
-  for (const one of $("group").options) one.hidden = (flights && one.value === "shop") || (tab !== "products" && one.value === "type");
+  for (const one of $("group").options) one.hidden = (hasForm() && one.value === "shop") || (tab !== "products" && one.value === "type");
   $("group").querySelector("[value=shop]").textContent = t(isSearched() ? "bySite" : "byShop");
   $("sort").querySelector("[value=departure]").hidden = !flights;
   $("group").value = localStorage.getItem(keyOf("group")) ?? "status";
-  const usual = flights ? "departure" : itemsOf(tab).length > FEW_ITEMS ? "moves" : "new";
+  const usual = { flights: "departure", fuel: "price" }[tab] ?? (itemsOf(tab).length > FEW_ITEMS ? "moves" : "new");
   $("sort").value = localStorage.getItem(keyOf("sort")) ?? usual;
   $("search").value = "";
 }
@@ -51,7 +51,7 @@ export async function removeFromList(items) {
 }
 
 function card(item) {
-  const look = { pausedUntil: pausedUntil(state.paused, item.url), kind: isSearched() ? state.tab : null, graph: item.flight && smallChart(item) };
+  const look = { pausedUntil: pausedUntil(state.paused, item.url), kind: isSearched() ? state.tab : null, graph: hasForm() && smallChart(item) };
   if (isChoosing()) return chooseCard(item, look);
   return removable(watchCard(item, () => openDetail(item.id), look), item, () => removeFromList([item]));
 }
@@ -68,8 +68,9 @@ function sorted(items, by, now) {
 }
 
 /** What can be searched in an item, besides its title. */
-const wordsOf = ({ flight, fare, offers }) => [
+const wordsOf = ({ flight, fare, fuel, offers }) => [
   flight ? `${flight.from} ${flight.to} ${fare.legs.map((leg) => leg.carrier).join(" ")}` : "",
+  fuel ? `${fuel.brand ?? ""} ${fuel.place} ${fuel.address}` : "",
   ...offers.map((o) => siteFor(o.url).name),
 ];
 

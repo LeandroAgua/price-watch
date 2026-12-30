@@ -8,7 +8,7 @@ const SERVICES = { "api.callmebot.com": "CallMeBot", "ignav.com": "Ignav", "api.
 export const siteName = (host) => SERVICES[host] ?? siteFor(`https://${host}/`).name;
 
 const WHY = {
-  check: "whyCheck", add: "whyAdd", find: "whyFind", search: "whySearch", used: "secondHand", flights: "typeFlights", whatsapp: "whyWhatsapp",
+  check: "whyCheck", add: "whyAdd", find: "whyFind", search: "whySearch", used: "secondHand", flights: "typeFlights", fuel: "typeFuel", whatsapp: "whyWhatsapp",
 };
 export const useOf = (why) => t(WHY[why] ?? "whyOther");
 

@@ -2,6 +2,7 @@ import { language, t, translatePage } from "../lib/i18n.js";
 import { toItems } from "../lib/items.js";
 import { $ } from "../ui/dom.js";
 import { renderFlights } from "./flights.js";
+import { drawStations, fillFuelForm } from "./fuel.js";
 import * as search from "./search/panel.js";
 import { renderWhatsApp } from "./settings/whatsapp.js";
 import { drawShops } from "./shops.js";
@@ -17,6 +18,7 @@ export async function renderItems() {
   search.update(searches, pages);
   showTab();
   drawShops();
+  drawStations();
 }
 
 /** Draws the whole page, for example in another language. */
@@ -27,6 +29,7 @@ export async function renderAll() {
   $("group").setAttribute("aria-label", t("groupBy"));
   $("search-shops").placeholder = t("searchShops");
   $("search-shops").setAttribute("aria-label", t("searchShops"));
+  fillFuelForm();
   await Promise.all([renderItems(), renderWhatsApp(), renderFlights()]);
   const onStats = !$("stats-side").hidden;
   openTab(state.tab);

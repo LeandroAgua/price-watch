@@ -1,4 +1,4 @@
-import { money } from "./format.js";
+import { priceText } from "./format.js";
 import { t } from "./i18n.js";
 import { siteFor } from "./sites.js";
 import { DAY } from "./time.js";
@@ -36,7 +36,11 @@ function recordPrice(record, price, now) {
 export const lowest = (history) => Math.min(...history.map((h) => h.p));
 
 const TREND_DAYS = 30;
-const BIG_MOVE = 0.05;
+
+// Which changes count: less than `same` is no change, `telling` is worth a message and `big` is seen first.
+const CHANGES = { same: 0.01, telling: 0.02, big: 0.05 };
+const FUEL_CHANGES = { same: 0.005, telling: 0.01, big: 0.02 }; // a cent matters at the pump
+const changesOf = (record) => (record.kind === "fuel" ? FUEL_CHANGES : CHANGES);
 
 /** How much a price moved in the last 30 days (or since we started, if later). */
 export function trend(record, now) {
@@ -46,7 +50,6 @@ export function trend(record, now) {
   return { from: start.p, ratio: record.price / start.p - 1 };
 }
 
-const SAME = 0.01;
 const DAYS_FOR_RECORD = 14;
 
 /**
@@ -56,12 +59,13 @@ const DAYS_FOR_RECORD = 14;
  */
 export function priceLevel(record, now) {
   const { ratio } = trend(record, now);
+  const { same } = changesOf(record);
   const history = record.history ?? [];
   if (!record.used && history.length > 1 && now - history[0].t >= DAYS_FOR_RECORD * DAY) {
     const highest = Math.max(...history.map((h) => h.p));
-    if (record.price <= lowest(history) && record.price <= highest * (1 - SAME)) return "record";
+    if (record.price <= lowest(history) && record.price <= highest * (1 - same)) return "record";
   }
-  if (Math.abs(ratio) < SAME) return "same";
+  if (Math.abs(ratio) < same) return "same";
   return ratio < 0 ? "down" : "up";
 }
 
@@ -72,18 +76,18 @@ export function highlights(watches, now, limit = 4) {
   const rows = [];
   for (const watch of watches) {
     const { from, ratio } = trend(watch, now);
+    const { same, big } = changesOf(watch);
     const reached = !!watch.targetMet;
     const level = priceLevel(watch, now);
-    const freshRecord = level === "record" && ratio <= -SAME;
-    if (!reached && !freshRecord && Math.abs(ratio) < BIG_MOVE) continue;
-    rows.push({ watchId: watch.id, title: watch.title, price: watch.price, currency: watch.currency, from, ratio, reached, level });
+    const freshRecord = level === "record" && ratio <= -same;
+    if (!reached && !freshRecord && Math.abs(ratio) < big) continue;
+    rows.push({ watchId: watch.id, title: watch.title, kind: watch.kind, price: watch.price, currency: watch.currency, from, ratio, reached, level });
   }
   return rows.sort((a, b) => b.reached - a.reached || (b.level === "record") - (a.level === "record") || Math.abs(b.ratio) - Math.abs(a.ratio)).slice(0, limit);
 }
 
 /** A smaller drop is not worth a message. */
-const WORTH_TELLING = 0.02;
-export const clearlyLower = (price, than) => price <= than * (1 - WORTH_TELLING);
+export const clearlyLower = (price, than, { telling } = CHANGES) => price <= than * (1 - telling);
 
 export const meetsTarget = (page, target) => target != null && page.available !== false && page.price <= target;
 
@@ -99,7 +103,7 @@ export function applyProduct(watch, reading, now, others = []) {
   watch.title ||= reading.title;
   const title = others.length ? `${watch.title} (${siteFor(watch.url).name})` : watch.title;
   watch.currency = reading.currency;
-  const inMoney = (value) => money(value, watch.currency);
+  const inMoney = (value) => priceText(watch, value);
   const change = recordPrice(watch, reading.price, now);
 
   if (change === "suspicious") {
@@ -119,7 +123,7 @@ export function applyProduct(watch, reading, now, others = []) {
     event = { priority: "high", title: t("evTarget"), text: t("evTargetText", { title, price, target: inMoney(watch.target) }) };
   } else if (soldOut && watch.available && !elsewhere) {
     event = { priority: "high", title: t("evBack"), text: t("evBackText", { title, price }) };
-  } else if (!first && watch.available && change === "changed" && clearlyLower(watch.price, known)) {
+  } else if (!first && watch.available && change === "changed" && clearlyLower(watch.price, known, changesOf(watch))) {
     event = { title: t("evLowest"), text: t("evLowestText", { title, price, before: inMoney(before) }) };
   }
   watch.targetMet = met;
