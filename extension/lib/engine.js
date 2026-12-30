@@ -35,6 +35,17 @@ function recordPrice(record, price, now) {
 
 export const lowest = (history) => Math.min(...history.map((h) => h.p));
 
+/**
+ * The price a new one is compared with: the lowest of the last `days`, or of all time with 0.
+ * Small drops leave it alone, so several of them add up to one alert.
+ */
+function lowestIn(record, days, now) {
+  const { history } = record;
+  const from = days ? now - days * DAY : -Infinity;
+  const start = history.findLastIndex((h) => h.t <= from); // the price it had when those days began
+  return history.slice(Math.max(0, start)).reduce((low, { p }) => (clearlyLower(p, low, changesOf(record)) ? p : low), Infinity);
+}
+
 const TREND_DAYS = 30;
 
 // Which changes count: less than `same` is no change, `telling` is worth a message and `big` is seen first.
@@ -97,12 +108,14 @@ export const meetsTarget = (page, target) => target != null && page.available !=
 
 /**
  * `others` is the same product in other shops: only the best of them all deserves an alert.
- * `low` is the lowest price you know about. Small drops leave it alone, so several of them add up to one alert.
+ * `days` is how far back a price has to be the lowest to be worth an alert, so a sale that comes back counts.
  */
-export function applyProduct(watch, reading, now, others = []) {
+export function applyProduct(watch, reading, now, others = [], days = 0) {
   const before = watch.price;
   const first = before == null;
-  const known = first ? null : Math.min(...[watch, ...others].map((w) => w.low ?? lowest(w.history)));
+  const all = [watch, ...others];
+  const known = first ? null : Math.min(...all.map((w) => lowestIn(w, days, now)));
+  const best = Math.min(...all.map((w) => lowest(w.history)));
   const soldOut = watch.available === false;
   watch.title ||= reading.title;
   const title = others.length ? `${watch.title} (${siteFor(watch.url).name})` : watch.title;
@@ -116,7 +129,6 @@ export function applyProduct(watch, reading, now, others = []) {
   }
 
   watch.available = reading.available;
-  watch.low ??= first ? watch.price : known;
   const price = inMoney(watch.price);
   const met = watch.available && meetsTarget(watch, watch.target);
   const beaten = others.some((o) => o.targetMet && o.price <= watch.price);
@@ -128,10 +140,8 @@ export function applyProduct(watch, reading, now, others = []) {
   } else if (soldOut && watch.available && !elsewhere) {
     event = { priority: "high", title: t("evBack"), text: t("evBackText", { title, price }) };
   } else if (!first && watch.available && change === "changed" && clearlyLower(watch.price, known, changesOf(watch))) {
-    event = { title: t("evLowest"), text: t("evLowestText", { title, price, before: inMoney(before) }) };
+    event = { title: watch.price < best ? t("evLowest") : t("evLowestIn", { n: days }), text: t("evLowestText", { title, price, before: inMoney(before) }) };
   }
   watch.targetMet = met;
-  if (!event) return [];
-  watch.low = Math.min(watch.low, watch.price);
-  return [{ ...event, url: watch.url }];
+  return event ? [{ ...event, url: watch.url }] : [];
 }

@@ -2,7 +2,8 @@ import { applyProduct, clearlyLower } from "../lib/engine.js";
 import { money } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { canBuy, itemKey, join, offersOf, TRAITS, twinOf } from "../lib/items.js";
-import { intervalFor, siteFor } from "../lib/sites.js";
+import { minutesFor, paceOf, periodFor } from "../lib/paces.js";
+import { siteFor } from "../lib/sites.js";
 import { load } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
 
@@ -11,7 +12,9 @@ import { MINUTE } from "../lib/time.js";
 export const RULES = 3; // add one when the search learns something new, so every item is read and looked for again
 
 export const byUrl = (watches, url) => Object.values(watches).find((w) => w.url === url);
-export const nextCheckOf = (watch, settings, from = Date.now()) => from + intervalFor(siteFor(watch.url), settings) * MINUTE;
+/** A page with the others of its item: together they say better what it is. */
+const itemIn = (watches, watch) => ({ ...watch, offers: [...new Set([...offersOf(watches, itemKey(watch)), watch])] });
+export const nextCheckOf = (watches, watch, settings, from = Date.now()) => from + minutesFor(itemIn(watches, watch), settings) * MINUTE;
 
 export function newWatch(url, reading, more = {}) {
   return {
@@ -25,13 +28,14 @@ export async function applyReading(watch, reading, watches = {}) {
   const now = Date.now();
   // Prices in another currency can't be compared.
   const others = offersOf(watches, itemKey(watch)).filter((w) => w.id !== watch.id && w.currency === reading.currency);
-  const events = applyProduct(watch, reading, now, others);
+  const settings = await load("settings", {});
+  const events = applyProduct(watch, reading, now, others, periodFor(paceOf(itemIn(watches, watch)), settings));
   watch.name = reading.title;
   for (const key of TRAITS) watch[key] = reading[key] ?? watch[key];
   if (reading.fare) watch.fare = reading.fare;
   if (reading.fuel) watch.fuel = reading.fuel;
   if (reading.photo) watch.photo = reading.photo;
-  const nextCheck = nextCheckOf(watch, await load("settings", {}), now);
+  const nextCheck = nextCheckOf(watches, watch, settings, now);
   Object.assign(watch, { rules: RULES, lastChecked: now, nextCheck, failures: 0, error: null });
   return events;
 }

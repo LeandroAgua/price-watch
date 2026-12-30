@@ -5,7 +5,8 @@ import { itemKey } from "./items.js";
 import { barcode } from "./match/codes.js";
 import { cleanPhoto } from "./photos.js";
 import { cleanFilters, searchKey } from "./search/filters.js";
-import { cleanUrl, FUEL, INTERVALS, siteFor } from "./sites.js";
+import { cleanPaces } from "./paces.js";
+import { cleanUrl, FUEL, siteFor } from "./sites.js";
 import { isDay } from "./time.js";
 
 // A copy of what you follow, in a file you keep. Pure functions, so they are easy to test.
@@ -26,7 +27,6 @@ const isPrice = (value) => Number.isFinite(value) && value > 0;
 const isKey = (value) => /^[\w-]{1,64}$/.test(value) && value !== "__proto__";
 /** The fields that pass their test. */
 const pick = (from, tests) => Object.fromEntries(Object.keys(tests).filter((key) => from[key] != null && tests[key](from[key])).map((key) => [key, from[key]]));
-const isInterval = (value) => INTERVALS.includes(value);
 const isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 
 const isStamp = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(value);
@@ -104,7 +104,7 @@ export function readBackup(text) {
     watches: Object.fromEntries(all.map((w) => [w.id, w])),
     finds,
     searches,
-    settings: isObject(data.settings) ? pick(data.settings, { language: isText, interval: isInterval, flightInterval: isInterval }) : {},
+    settings: isObject(data.settings) ? cleanPaces(pick(data.settings, { language: isText, interval: isTime, flightInterval: isTime, every: isObject, period: isObject })) : {},
     flightChecks: Number.isInteger(data.flightChecks) && data.flightChecks > 0 ? data.flightChecks : 0,
   };
 }

@@ -145,6 +145,9 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 @media (max-width: 560px) { .ads { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .ad .price { font-size: 16px; } .ad-foot { flex-wrap: wrap; } .ad-foot .buy { flex: 1 0 auto; } }
 
 .covered > :not(.here, .cover) { display: none !important; }
+.pace { display: grid; grid-template-columns: minmax(0, 1fr) 170px 190px; gap: 8px 16px; align-items: center; padding: 8px 0; } .pace > span:first-child { font-size: 15px; } .pace select { width: 100%; }
+#pace-rows { padding: 8px 0; } #pace-rows summary { padding: 8px 0; } #pace-end:not(:has(> :not([hidden]))) { display: none; } #pace-end { padding-bottom: 14px; }
+@media (max-width: 620px) { .pace { grid-template-columns: 1fr 1fr; } .pace > span:first-child { grid-column: 1 / -1; } .pace > span:empty { display: none; } }
 .settings { padding: 0 16px; } .setting select { max-width: 100%; } .setting { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 0; } .setting + .setting { border-top: 1px solid var(--line); } .setting > .grow { flex: 1 1 260px; } .setting > span.grow { flex-basis: 0; }
 .setting > label, .setting .grow > label { color: var(--text); font-size: 15px; } .setting > span { font-size: 15px; color: var(--text); } .setting > [role="status"] { flex: 1 0 100%; } .setting.stack { display: grid; gap: 14px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; } .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .tile-value { font-size: 22px; font-weight: 650; line-height: 1.3; }

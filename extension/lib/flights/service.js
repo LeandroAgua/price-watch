@@ -214,5 +214,5 @@ export async function findDates(flight, key, onUse = () => {}) {
   return readDates(await askCounted("cheapest-dates", { ...route(trip), ...dates }, key, onUse));
 }
 
-/** How long the free checks last, in days, with Chrome always open. */
-export const daysLeft = (flights, minutes, used) => Math.floor((Math.max(0, FREE_CHECKS - used) * minutes) / 1440 / Math.max(1, flights));
+/** How long the free checks last, in days, with Chrome always open. `paces` has the minutes between checks of each flight. */
+export const daysLeft = (paces, used) => Math.floor(Math.max(0, FREE_CHECKS - used) / paces.reduce((sum, minutes) => sum + 1440 / minutes, 0));

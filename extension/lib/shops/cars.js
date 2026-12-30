@@ -1,14 +1,13 @@
 import { shopsOf } from "./build.js";
 
-// Used cars. Prices change more often there, so they are checked every 3 hours.
+// Used cars.
 
 const shop = shopsOf("cars");
-const carSite = (domain, name, home, ad, more) => shop(domain, name, home, { ad, intervalMinutes: 180, ...more });
+const carSite = (domain, name, home, ad, more) => shop(domain, name, home, { ad, ...more });
 
 export default [
   carSite("standvirtual.com", "Standvirtual", "https://www.standvirtual.com/carros", /\/anuncio\/./, {
     reader: "standvirtual",
-    intervalMinutes: 60,
     activeHours: [8, 23], // local time, end not included
   }),
   carSite("olx.pt", "OLX", "https://www.olx.pt/carros-motos-e-barcos/carros/", /^\/(d\/)?anuncio\/./, { homes: "https://www.olx.pt/imoveis/", goods: "https://www.olx.pt/", resale: true }),

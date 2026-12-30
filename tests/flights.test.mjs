@@ -4,11 +4,11 @@ import { applyProduct } from "../extension/lib/engine.js";
 import { BlockedError } from "../extension/lib/errors.js";
 import { placeCode, placeName, placeOptions } from "../extension/lib/flights/places.js";
 import { datesAround, daysLeft, findDates, findSellers, readDates, readFares, readFlight, readSellers, testKey } from "../extension/lib/flights/service.js";
+import { FLIGHTS, siteFor } from "../extension/lib/sites.js";
 import { checkedFlight, flightTitle, flightUrl, isOver } from "../extension/lib/flights/trip.js";
 import { flightAbout, legShort, legText, timeText } from "../extension/lib/flights/words.js";
 import { setLanguage } from "../extension/lib/i18n.js";
 import { LANGUAGES } from "../extension/lib/i18n.js";
-import { FLIGHTS, intervalFor, siteFor } from "../extension/lib/sites.js";
 import { count } from "../extension/lib/stats.js";
 import { read, at } from "./helpers.mjs";
 
@@ -128,9 +128,8 @@ test("asking for a flight: what is sent, what counts, and what each refusal mean
   await assert.rejects(testKey("test-key-1"), { key: "errFlightKey" });
 });
 
-test("flights: their own pace, how long the free checks last, and when they end", () => {
-  assert.deepEqual([intervalFor(FLIGHTS, { interval: 30 }), intervalFor(FLIGHTS, { flightInterval: 30 }), intervalFor(siteFor("https://www.worten.pt/"), { flightInterval: 30 })], [360, 30, 720]);
-  assert.deepEqual([daysLeft(1, 30, 0), daysLeft(1, 360, 0), daysLeft(2, 360, 0), daysLeft(0, 360, 1200)], [20, 250, 125, 0]);
+test("flights: how long the free checks last, and when they end", () => {
+  assert.deepEqual([daysLeft([30], 0), daysLeft([360], 0), daysLeft([360, 360], 0), daysLeft([720, 360], 0), daysLeft([360], 1200)], [20, 250, 125, 166, 0]);
   assert.deepEqual([timeText(20), timeText(250)], ["20 days", "8 months"]);
   const watch = { kind: "flight", flight: TRIP };
   assert.deepEqual([isOver(watch, new Date(2027, 2, 12, 23).getTime()), isOver(watch, new Date(2027, 2, 13, 1).getTime()), isOver({ kind: "product" })], [false, true, false]);

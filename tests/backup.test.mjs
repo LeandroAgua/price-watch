@@ -7,13 +7,13 @@ const kept = (id, url, history, more = {}) => ({ id, kind: "product", url, title
 
 test("a copy has your items and never your phone or keys", () => {
   const watches = { a: kept("a", "https://x.pt/a", [{ t: 1, p: 10 }, { t: 2, p: 8 }], { target: 7 }) };
-  const text = makeBackup({ watches, settings: { language: "en", interval: 60, phone: "PHONE", apikey: "CODE", flightKey: "KEY" }, flightChecks: 12 }, 99);
+  const text = makeBackup({ watches, settings: { language: "en", every: { books: 60 }, phone: "PHONE", apikey: "CODE", flightKey: "KEY" }, flightChecks: 12 }, 99);
   assert.doesNotMatch(text, /PHONE|CODE|KEY/);
   const copy = readBackup(text);
   const back = addBackup({ watches: {}, finds: {}, settings: { apikey: "mine" }, flightChecks: 3 }, copy);
   assert.deepEqual(back.watches.a.history, watches.a.history);
   assert.equal(back.watches.a.target, 7);
-  assert.deepEqual(back.settings, { language: "en", interval: 60, apikey: "mine" });
+  assert.deepEqual(back.settings, { language: "en", every: { books: 60 }, apikey: "mine" });
   assert.equal(back.flightChecks, 12);
 });
 
