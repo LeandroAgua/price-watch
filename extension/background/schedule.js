@@ -66,6 +66,9 @@ export const upgrade = ({ previousVersion } = {}) =>
       for (const item of toItems(Object.values(watches)).filter(isGame)) for (const { id, photo } of item.offers) if (!photo) watches[id].nextCheck = 0;
     }
     const finds = stored.finds ?? {};
+    // Shops that could only be read when you opened their pages, before version 1.39.
+    for (const watch of Object.values(watches)) if (siteFor(watch.url).refuses) watch.error = null;
+    for (const find of Object.values(finds)) if (find.maybe) find.maybe = find.maybe.filter((page) => !siteFor(page.url).refuses);
     if (isBefore(previousVersion, "1.36.0")) { // the first with Steam and GOG, so games are looked for again
       for (const item of toItems(Object.values(watches))) if (finds[item.key] && isGame(item)) finds[item.key].at = 0;
     }

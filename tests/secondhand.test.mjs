@@ -13,7 +13,7 @@ test("second-hand ads of an item: what to look for", () => {
   assert.equal(search(worten, "Auscultadores Bluetooth SONY WH-1000XM5 (Over Ear - Preto)", { brand: "Sony" }).query, "sony wh 1000xm5");
   assert.equal(search(worten, "iPhone 15 APPLE (6.1'' - 128 GB - Preto)", { brand: "Apple" }).query, "apple iphone 15");
   assert.equal(search("https://www.lego.com/pt-pt/product/x-77255", "Faísca McQueen", { brand: "LEGO" }).query, "lego 77255");
-  assert.equal(search("https://www.wook.pt/livro/x", "Ensaio sobre a Cegueira").query, "ensaio sobre cegueira");
+  assert.equal(search("https://www.bertrand.pt/livro/x", "Ensaio sobre a Cegueira").query, "ensaio sobre cegueira");
   // An ad, a wine and a game for PC have nothing to look for.
   assert.equal(search("https://www.vinted.pt/items/1-camisa", "Camisa"), null);
   assert.equal(search("https://www.garrafeiranacional.com/x.html", "Pêra-Manca 2015"), null);
@@ -33,7 +33,7 @@ test("second-hand ads of an item: only the ones that are it", () => {
   assert.deepEqual(right(phone, [["iPhone 15 128GB azul", 400], ["iPhone 15 Pro 128GB", 500], ["iPhone 15 à réparer", 220], ["iPhone 15 cassé", 220], ["Capa iPhone 15", 200], ["iPhone 14", 300]]), ["iPhone 15 128GB azul"]);
   assert.deepEqual(right({ url: "https://www.worten.pt/x", title: "Auscultadores SONY WH-1000XM5", brand: "Sony", price: 300 }, [["Sony WF-1000XM5", 100], ["Sony WH1000XM5 pretos", 150]]), ["Sony WH1000XM5 pretos"]);
   assert.deepEqual(right({ url: "https://www.lego.com/pt-pt/product/x-77255", title: "Faísca McQueen", price: 28 }, [["Support pour lego 77255", 9], ["Lego 77255 McQueen", 19], ["Lego 77256", 19]]), ["Lego 77255 McQueen"]);
-  assert.deepEqual(right({ url: "https://www.wook.pt/livro/x", title: "Ensaio sobre a Cegueira", price: 18 }, [["DVD - Ensaio sobre a cegueira", 3], ["Ensaio sobre a Cegueira - José Saramago", 5]]), ["Ensaio sobre a Cegueira - José Saramago"]);
+  assert.deepEqual(right({ url: "https://www.bertrand.pt/livro/x", title: "Ensaio sobre a Cegueira", price: 18 }, [["DVD - Ensaio sobre a cegueira", 3], ["Ensaio sobre a Cegueira - José Saramago", 5]]), ["Ensaio sobre a Cegueira - José Saramago"]);
 });
 
 test("second-hand ads are read from Vinted, and the surest come first", () => {

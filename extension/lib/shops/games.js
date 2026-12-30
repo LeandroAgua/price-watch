@@ -20,10 +20,6 @@ export default [
   shop("steampowered.com", "Steam", "https://store.steampowered.com/", { plays: "pc", reader: "steam", dropQuery: true, source: (url) => url.replace(/\/app\/(\d+).*/, "/api/appdetails?appids=$1&cc=pt&filters=basic,price_overview"), list: { search: steamSearch, sells: ["games"] } }),
   shop("playstation.com", "PlayStation Store", "https://store.playstation.com/pt-pt/", { dropQuery: true }),
   shop("xbox.com", "Xbox", "https://www.xbox.com/pt-PT/", { plays: "xbox", reader: "xbox", dropQuery: true }),
-  shop("epicgames.com", "Epic Games", "https://store.epicgames.com/pt-BR/", { plays: "pc", visitOnly: true, dropQuery: true,
-    tidy: (url) => (url.pathname = url.pathname.replace(/^\/[a-z]{2}(-[A-Za-z]{2,4})?(?=\/p\/)/, "")), // the same page in any language
-    lookThere: (words) => `https://store.epicgames.com/browse?q=${encodeURIComponent(words)}&sortBy=relevancy&sortDir=DESC`,
-  }),
   shop("gog.com", "GOG", "https://www.gog.com/en/", { plays: "pc", dropQuery: true, list: { search: gogSearch, sells: ["games"] } }),
   shop("greenmangaming.com", "Green Man Gaming", "https://www.greenmangaming.com/", { plays: "pc",
     list: { map: "https://www.greenmangaming.com/games/Sitemap.xml", only: /com\/games\//, sells: ["games"] },
@@ -47,8 +43,6 @@ export default [
   shop("kinguin.net", "Kinguin", "https://www.kinguin.net/pt/", { dropQuery: true, resale: true }),
   shop("gamivo.com", "Gamivo", "https://www.gamivo.com/pt/", { dropQuery: true, resale: true }),
   shop("driffle.com", "Driffle", "https://driffle.com/", { dropQuery: true, resale: true }),
-  shop("k4g.com", "K4G", "https://k4g.com/", { visitOnly: true, dropQuery: true, resale: true }),
-  shop("fanatical.com", "Fanatical", "https://www.fanatical.com/en/", { plays: "pc", visitOnly: true, dropQuery: true }),
   shop("pressstart.pt", "Press Start", "https://www.pressstart.pt/pt/", {
     list: { map: "https://www.pressstart.pt/1_pt_0_sitemap.xml", only: /\/pt\/[^/]+\/.+\.html$/, sells: ["games"] },
   }),
@@ -58,5 +52,4 @@ export default [
   shop("game.es", "GAME (Espanha)", "https://www.game.es/", {
     list: { map: "https://www.game.es/sitemap/sitemap_productos.xml", sells: ["games"] },
   }),
-  shop("webuy.com", "CeX", "https://pt.webuy.com/", { visitOnly: true, keepQuery: "id", resale: true }),
 ];

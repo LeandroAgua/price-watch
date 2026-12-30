@@ -15,9 +15,9 @@ const samples = file("./products.json");
 const allowed = file("../extension/manifest.json").host_permissions;
 const shops = SITES.filter((site) => !["homes", "cars", "fuel"].includes(site.group) && site.reader in READERS);
 
-test("every shop can be tried: by its list, by a real product, or when you open it", () => {
-  assert.ok(shops.length >= 200);
-  for (const { domain, list, visitOnly } of shops) assert.ok(list || visitOnly || samples[domain], domain);
+test("every shop can be tried: by its list or by a real product", () => {
+  assert.ok(shops.length >= 180);
+  for (const { domain, list } of shops) assert.ok(list || samples[domain], domain);
   for (const domain of Object.keys(samples)) assert.ok(shops.some((s) => s.domain === domain), domain);
 });
 
@@ -39,11 +39,10 @@ for (const [domain, url] of Object.entries(samples)) {
 }
 
 test("the lists of the shops are in places we may read, and say what they sell", () => {
-  for (const { domain, list, visitOnly } of shops.filter((s) => s.list)) {
+  for (const { domain, list } of shops.filter((s) => s.list)) {
     const source = list.map ?? list.search.source("Coisa X1");
     assert.ok(allowed.some((one) => source.startsWith(one.slice(0, -1))), `${domain}: ${source}`);
     assert.ok(list.sells.length, domain);
-    assert.ok(!visitOnly, `${domain} is never asked by itself`);
     for (const rule of [list.files, list.only, list.brand]) assert.ok(!rule?.global, domain); // it would skip every other address
   }
 });

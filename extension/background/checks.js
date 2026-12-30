@@ -74,7 +74,7 @@ export async function checkWatch(id, asked = false) {
 export async function check({ id }) {
   const watches = await load("watches", {});
   if (!watches[id]) throw new AppError("errNotTracked");
-  const offers = offersOf(watches, itemKey(watches[id])).filter((o) => !siteFor(o.url).visitOnly);
+  const offers = offersOf(watches, itemKey(watches[id])).filter((o) => !siteFor(o.url).refuses);
   const results = await Promise.allSettled(offers.map((o) => checkWatch(o.id)));
   sendPending();
   if (results.length && results.every((r) => r.status === "rejected")) throw results[0].reason;

@@ -10,6 +10,7 @@ import games from "./shops/games.js";
 import home from "./shops/home.js";
 import homes from "./shops/homes.js";
 import others from "./shops/others.js";
+import refused from "./shops/refused.js";
 import resale from "./shops/resale.js";
 import sport from "./shops/sport.js";
 import tech from "./shops/tech.js";
@@ -45,7 +46,7 @@ export const PAUSE_BETWEEN_REQUESTS_MS = 5000;
 
 const TRACKING = /^(utm_.*|gclid|gbraid|wbraid|fbclid|msclkid|gad.*)$/i;
 
-const BY_DOMAIN = new Map([...SITES, FUEL].map((site) => [site.domain, site]));
+const BY_DOMAIN = new Map([...SITES, ...refused, FUEL].map((site) => [site.domain, site]));
 
 export function siteFor(url) {
   if (FLIGHT_SEARCH.test(url)) return FLIGHTS;

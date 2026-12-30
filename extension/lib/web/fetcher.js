@@ -1,5 +1,5 @@
 import { AppError, BlockedError, ReadError } from "../errors.js";
-import { isbnIn, isCar, isHome, photoOf } from "../readers/page.js";
+import { isbnIn, isHome, photoOf } from "../readers/page.js";
 import { pageTitle } from "../readers/html.js";
 import { READERS } from "../readers/index.js";
 import { siteFor } from "../sites.js";
@@ -105,7 +105,6 @@ export function readPage(site, html, url) {
   if (extra) reading.title = title.slice(0, -extra.length);
   if (site.group === "homes" || (site.homes && isHome(html, url))) reading.home = true;
   else if (site.group) delete reading.home;
-  if (site.asTold && isCar(html)) reading.car = true;
   const photo = (!site.group || reading.home || reading.car || ["cars", "games"].includes(site.group)) && photoOf(html);
   if (photo) reading.photo = photo;
   if (reading.home) reading.title = homeTitle(site, extra ? reading.title : title);
@@ -119,7 +118,7 @@ export function readPage(site, html, url) {
 
 export async function readUrl(url, why = "check") {
   const site = siteFor(url);
-  if (site.visitOnly) throw new ReadError("errVisitOnly", { site: site.name });
+  if (site.refuses) throw new ReadError("errRefuses", { site: site.name });
   if (site.ad && !site.ad.test(new URL(url).pathname)) throw new ReadError("errSingleAd", { site: site.name });
   return readPage(site, await getPage(site.source?.(url) ?? url, why), url);
 }

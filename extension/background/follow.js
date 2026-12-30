@@ -6,11 +6,11 @@ import { isPaused } from "../lib/pauses.js";
 import { cleanUrl, FLIGHTS, FUEL, siteFor } from "../lib/sites.js";
 import { load, remember, remembered, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { readUrl } from "../lib/web/fetcher.js";
 import { addAlerts, sendPending } from "./alerts.js";
 import { askFlight, FLIGHT_KEPT } from "./flights.js";
 import { findSoon, lookAgain } from "./same-product.js";
 import { exclusive } from "./store.js";
-import { readForUser } from "./visits.js";
 import { addShop, applyReading, byUrl, newWatch, pair } from "./watches.js";
 
 // Following, changing and removing items.
@@ -34,11 +34,11 @@ function wantedPage({ url, flight }) {
   if (siteFor(clean) === FLIGHTS) throw new AppError("useFlightForm");
   const isFuel = siteFor(clean) === FUEL;
   if (isFuel && !stationIn(clean)) throw new AppError("useFuelForm");
-  return { url: clean, more: isFuel ? { kind: "fuel" } : {}, read: (open) => readForUser(clean, open) };
+  return { url: clean, more: isFuel ? { kind: "fuel" } : {}, read: () => readUrl(clean, "add") };
 }
 
 /** The price of a page, before you follow it. A flight you asked for a moment ago does not use another check. */
-export async function preview({ url: address, flight, open }) {
+export async function preview({ url: address, flight }) {
   const { url, read } = wantedPage({ url: address, flight });
   const site = siteFor(url);
   const existing = byUrl(await load("watches", {}), url);
@@ -47,7 +47,7 @@ export async function preview({ url: address, flight, open }) {
   const key = "preview:" + url;
   let reading = flight ? await remembered(key) : null;
   if (!reading) {
-    reading = await read(open);
+    reading = await read();
     await remember(key, reading, flight ? FLIGHT_KEPT : PAGE_KEPT);
   }
   return { reading, url, site: { name: site.name } };
@@ -78,14 +78,14 @@ async function trackNew(watches, url, reading, target, more) {
 }
 
 /** Follows a page. With `into`, it is one more shop of an item you already follow. `tab` is where you added it. */
-export async function track({ url: address, flight, target, into, open, tab }) {
+export async function track({ url: address, flight, target, into, tab }) {
   const { url, more, read } = wantedPage({ url: address, flight });
   const parsedTarget = parseTarget(target);
   const key = "preview:" + url;
-  const reading = (await remembered(key)) ?? (await read(open));
+  const reading = (await remembered(key)) ?? (await read());
   await chrome.storage.session.remove(key);
   const site = siteFor(url);
-  if (tab === "homes" && (site.asTold || !site.group)) reading.home = true; // the others say what they sell
+  if (tab === "homes" && !site.group) reading.home = true; // the others say what they sell
   if (tab === "cars" && !reading.home) reading.car = true;
   const watch = await exclusive(async () => {
     const watches = await load("watches", {});

@@ -33,7 +33,7 @@ const nextShop = () =>
     for (const { key, offers } of items) {
       const find = (finds[key] ??= { at: 0, left: [], maybe: [], skip: [] });
       // Read with an older version: its colour or kilometres are not known yet, so it is read again first.
-      const stale = offers.filter((o) => o.rules !== RULES && !o.error && !siteFor(o.url).visitOnly);
+      const stale = offers.filter((o) => o.rules !== RULES && !o.error && !siteFor(o.url).refuses);
       if (stale.length) {
         for (const { id } of stale) watches[id].nextCheck = Math.min(watches[id].nextCheck, now);
         continue;
@@ -117,31 +117,6 @@ export async function findShops(deadline) {
   }
 }
 export const findSoon = () => findShops(Date.now() + LOOK_TIME).then(sendPending).catch(() => {});
-
-/**
- * A page you opened, in a shop that only you can read. If it is something you follow,
- * the shop is added to that item. If it only looks like it, it goes to the questions.
- * Call it from inside `exclusive`.
- */
-export async function suggest(url, reading) {
-  const [watches, finds] = [await load("watches", {}), await load("finds", {})];
-  const { domain } = siteFor(url);
-  let events = [];
-  for (const { key, offers } of toItems(Object.values(watches).filter((w) => w.kind === "product"))) {
-    if (offers[0].currency !== reading.currency || offers.some((o) => siteFor(o.url).domain === domain)) continue;
-    const find = (finds[key] ??= { at: 0, left: [], maybe: [], skip: [] });
-    const verdict = sameAs(offers, { ...reading, url });
-    if (find.skip.includes(url) || verdict === "different") continue;
-    if (verdict === "same") {
-      find.maybe = find.maybe.filter((m) => m.url !== url);
-      events = await addShop(watches, offers[0], { url, reading });
-      break;
-    }
-    find.maybe = [...find.maybe.filter((m) => m.url !== url), { url, ...reading }];
-  }
-  await save({ watches, finds });
-  await addAlerts(events);
-}
 
 /** Looks in every shop again, for example after learning the barcode. Call it from inside `exclusive`. */
 export async function lookAgain(key) {

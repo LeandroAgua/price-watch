@@ -46,4 +46,4 @@ export const groupSites = (sites) => collect(sites, typeOf).sort(inOrder(Object.
 
 /** The shops you follow something in, busiest first. */
 export const followedSites = (watches) =>
-  groupWatches(watches, "shop").map(({ items }) => ({ site: siteFor(items[0].url), count: items.length }));
+  groupWatches(watches, "shop").map(({ items }) => ({ site: siteFor(items[0].url), count: items.length })).filter(({ site }) => !site.refuses);

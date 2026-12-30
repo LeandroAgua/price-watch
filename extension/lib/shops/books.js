@@ -5,9 +5,6 @@ import { shopsOf } from "./build.js";
 const shop = shopsOf("books");
 
 export default [
-  shop("wook.pt", "Wook", "https://www.wook.pt/", { visitOnly: true, dropQuery: true,
-    lookThere: (words) => `https://www.wook.pt/pesquisa?keyword=${encodeURIComponent(words)}`, // an ISBN opens the page of the book
-  }),
   shop("bertrand.pt", "Bertrand", "https://www.bertrand.pt/", {
     list: { map: "https://www.bertrand.pt/sitemaps.xml", files: /\/sitemap1\//, only: /\/livro\//, sells: ["books"] },
   }),
@@ -19,7 +16,6 @@ export default [
   shop("penguinlivros.pt", "Penguin Livros", "https://penguinlivros.pt/", {
     list: { map: "https://penguinlivros.pt/sitemap_index.xml", files: /\/product-sitemap/, only: /\/livro\//, sells: ["books"] },
   }),
-  shop("planetadelivros.pt", "Planeta", "https://www.planetadelivros.pt/", { visitOnly: true, dropQuery: true }),
   shop("relogiodagua.pt", "Relógio D'Água", "https://www.relogiodagua.pt/", {
     list: { map: "https://www.relogiodagua.pt/sitemap_index.xml", files: /\/product-sitemap/, only: /\/produto\//, sells: ["books"] },
   }),

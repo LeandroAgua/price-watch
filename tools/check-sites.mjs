@@ -1,8 +1,8 @@
 // Tries the real shops: finds a product the way the extension does, and reads its price.
 //   npm run check-sites                 every product shop
 //   npm run check-sites worten.pt gog   only those
-// It asks each shop for a few pages, so there is no need to run it often. Shops that
-// refuse automatic checks are never asked, and a shop that refuses is left alone.
+// It asks each shop for a few pages, so there is no need to run it often. A shop
+// that refuses is left alone.
 import fs from "node:fs";
 import { BlockedError } from "../extension/lib/errors.js";
 import { setLanguage } from "../extension/lib/i18n.js";
@@ -40,15 +40,14 @@ async function fromList(site) {
 }
 
 async function productsOf(site) {
-  if (site.list?.search) return searchIn(site, { title: "RimWorld", url: "https://store.epicgames.com/p/rimworld" });
+  if (site.list?.search) return searchIn(site, { title: "RimWorld", url: "https://www.gamivo.com/product/rimworld-1" });
   if (site.list) return fromList(site);
   if (samples[site.domain]) return [samples[site.domain]];
   throw new Error("no product to try, add one to tests/products.json");
 }
 
-/** What happened: ok, refused, visit (only read when you open it), list or page (what failed). */
+/** What happened: ok, refused, list or page (what failed). */
 async function checkSite(site) {
-  if (site.visitOnly) return { state: "visit" };
   let urls;
   try {
     urls = await productsOf(site);
@@ -88,7 +87,6 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 const by = Object.groupBy?.(shops, (s) => results[s.domain].state) ?? shops.reduce((all, s) => ({ ...all, [results[s.domain].state]: [...(all[results[s.domain].state] ?? []), s] }), {});
 for (const [state, list] of Object.entries(by)) {
   console.log(`\n${state}: ${list.length}`);
-  if (state === "visit") console.log("  " + list.map((s) => s.domain).join(", "));
-  else for (const { domain } of list) console.log(`  ${domain} · ${results[domain].about}`);
+  for (const { domain } of list) console.log(`  ${domain} · ${results[domain].about}`);
 }
 process.exit(Object.keys(by).some((state) => ["list", "page"].includes(state)) ? 1 : 0);

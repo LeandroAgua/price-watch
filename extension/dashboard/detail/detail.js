@@ -75,7 +75,7 @@ const joinForm = (item, output) => oneField({
   label: t({ homes: "addHomeHint", cars: "addCarHint" }[tabOf(item)] ?? "addShopHint"), button: t("join"), done: t("joinedShop"),
   save: async (value) => {
     const url = await allowedUrl(value, (text) => showText(output, text));
-    await call("track", { url, into: item.offers[0].id, open: true });
+    await call("track", { url, into: item.offers[0].id });
     await openDetail(item.id);
   },
 });
@@ -83,7 +83,6 @@ const joinForm = (item, output) => oneField({
 /** Checking it now and removing it. */
 function actions(item, output) {
   const check = el("button", { type: "button", textContent: t("checkNow"), onclick: () => act(check, output, async () => {
-    if (item.offers.every((o) => siteFor(o.url).visitOnly)) return void chrome.tabs.create({ url: item.url }); // opening it is the check
     await call("check", { id: item.id });
     await openDetail(item.id);
   }) });
@@ -92,7 +91,7 @@ function actions(item, output) {
     removeFromList([item]);
   } });
   const several = item.offers.length > 1; // then each shop says when it was checked
-  return el("div", { className: "row" }, check, remove, !several && el("span", { className: "small muted" }, checked(item.lastChecked)));
+  return el("div", { className: "row" }, !item.offers.every((o) => siteFor(o.url).refuses) && check, remove, !several && el("span", { className: "small muted" }, checked(item.lastChecked)));
 }
 
 /** The flights you can choose from, and what this route usually costs. */

@@ -9,16 +9,14 @@
 //   `page` changes an address of the list into the one to read.
 //   A shop that lets us use its search has `search` instead: where to ask, and how to
 //   read the names and addresses in the answer.
-// `lookThere` is the search of a shop we can't look in, by name or by ISBN: you open it yourself.
 // `ad` is what the address of a single ad looks like, so a results page is never
 //   read as one.
-// `homes` is where a site that sells more than homes keeps them. With `asTold`,
-//   the ad does not always say it is a home, so the tab you added it in counts.
+// `homes` is where a site that sells more than homes keeps them.
 // `goods` is where a site of cars sells everything else.
 // `resale` marks the sites where people or other shops sell, so they are shown with
 //   a tag: not an official store.
 // `source` is where the data of a page is, when it is not in the page.
-// `visitOnly` sites refuse automatic checks: they are read when you open them.
+// Sites that refuse automatic checks are in refused.js.
 // `keepQuery` and `dropQuery` say what matters after the "?" of an address.
 
 export const GENERIC = { reader: "jsonld", intervalMinutes: 720 };

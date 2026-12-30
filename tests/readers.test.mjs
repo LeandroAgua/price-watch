@@ -122,7 +122,7 @@ test("a home is read from each way agencies write its price", () => {
   const apart = ld({ "@graph": [{ ...listing, offers: { "@id": "#offer" } }, { "@id": "#offer", "@type": "Offer", price: 420000, priceSpecification: { price: 4910.71 } }] });
   assert.deepEqual(at("supercasa.pt", "/venda/i2086384", apart.replace("ld+json", "ld&#x2B;json")), home);
   assert.deepEqual(at("casayes.pt", "/pt/imovel/x/Alg", ld({ ...listing, mainEntity: { "@type": "Offer", price: 420000, priceCurrency: "EUR" } })), home);
-  assert.deepEqual(at("casa.sapo.pt", "/x.html", ld({ "@type": "RealEstateListing", mainEntity: { name: listing.name }, offers: { price: ["420.000 €"], priceCurrency: ["€"] } })), home);
+  assert.deepEqual(at("supercasa.pt", "/venda/i1", ld({ "@type": "RealEstateListing", mainEntity: { name: listing.name }, offers: { price: ["420.000 €"], priceCurrency: ["€"] } })), home);
   assert.deepEqual(at("www.kwportugal.pt", "/pt/Imovel/x/1/2", ld({ ...listing, price: "420.000€", priceCurrency: "EUR" })), home);
   const iad = `<meta property="og:title" content="${listing.name}">`;
   assert.deepEqual(at("www.iadportugal.pt", "/anuncio/x/r1", iad + ld({ "@graph": [{ "@type": "Offer", price: "420 000 €" }, { "@type": "Offer", price: 9 }] })), home);
@@ -139,23 +139,17 @@ test("homes are told from cars and other things on sites that sell everything", 
   assert.equal(ad(olx, { category: "https://www.olx.pt/carros-motos-e-barcos/carros/" }).home, undefined);
   const custoJusto = ad("https://www.custojusto.pt/lisboa/imobiliario/apartamentos/x-45172039");
   assert.deepEqual([custoJusto.home, custoJusto.title], [true, "X 109,00 m2"]);
-  const facebook = "https://www.facebook.com/marketplace/item/1/";
-  assert.equal(ad(facebook, { category: "1468271819871448" }).home, true);
-  const car = ad(facebook, { category: "807311116002614" });
-  assert.deepEqual([car.home, car.car], [undefined, true]);
 
   const page = (url, more) => ({ kind: "product", title: "X", url, price: 900, ...more });
   assert.equal(tabOf(page(olx)), "products");
   assert.equal(tabOf(page(olx, { home: true })), "homes");
   assert.equal(tabOf(page(olx, { km: 90000 })), "cars");
-  assert.equal(tabOf(page(facebook, { car: true })), "cars");
   assert.equal(tabOf(page("https://www.standvirtual.com/carros/anuncio/x-ID1.html")), "cars");
   assert.equal(tabOf(page("https://www.era.pt/imovel/x-441260088")), "homes");
   assert.equal(tabOf({ kind: "flight", url: "https://www.google.com/travel/flights?q=x" }), "flights");
   assert.deepEqual([kindOf(page(olx)), kindOf(page(olx, { km: 90000 })), kindOf(page(olx, { car: true }))], ["ads", "cars", "cars"]);
-  assert.equal(kindOf(page(facebook)), "ads");
   // There is only one of each, so no shop is searched and two are never the same.
-  for (const one of [page(olx, { home: true }), page(facebook), page("https://supercasa.pt/x/i1")]) {
+  for (const one of [page(olx, { home: true }), page("https://supercasa.pt/x/i1")]) {
     assert.deepEqual(shopsFor([one]), []);
     assert.equal(compare(one, one), "different");
   }
@@ -181,13 +175,6 @@ test("Xbox: the price for everyone, and not the one for who has Game Pass", () =
   assert.deepEqual([title, price, currency], ["Forza Horizon 5", 39.99, "EUR"]);
   assert.equal(readPage(siteFor(url), ld({ "@type": "Product", name: "Elden Ring", offers: { price: 38.99 } }) + html(state), url).price, 38.99);
   for (const other of [html({}), "<html></html>"]) assert.throws(() => readPage(siteFor(url), other, url), (e) => e.key === "errNoPrice");
-});
-
-test("Wook says the price and the ISBN of a book", () => {
-  const url = "https://www.wook.pt/livro/o-palacio-das-lagrimas/33915120";
-  const html = `<meta property="og:title" content="O Palácio das Lágrimas de José Rodrigues dos Santos - Livro - WOOK">` + ld({ "@context": "http://schema.org/", "@type": "Book", additionalType: "http://schema.org/Product", name: "O Palácio das Lágrimas", url, offers: { price: "24.75" }, isbn: "9789895874125", type: "Book" });
-  const { title, price, currency, gtin } = readPage(siteFor(url), html, url);
-  assert.deepEqual({ title, price, currency, gtin }, { title: "O Palácio das Lágrimas", price: 24.75, currency: "EUR", gtin: "9789895874125" });
 });
 
 test("photos are shown from the sites that allow it, at the size of a card", () => {
