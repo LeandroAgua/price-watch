@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "PriceWatch",
-  "version": "1.33.2",
+  "version": "1.34.0",
   "description": "Segue preços de produtos, carros usados, casas e voos, guarda o histórico e avisa-te por WhatsApp.",
   "minimum_chrome_version": "120",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_popup": "popup.html", "default_title": "PriceWatch" },
   "options_page": "dashboard.html",
   "background": { "service_worker": "background.js", "type": "module" },
-  "content_scripts": [{ "matches": ["https://casa.sapo.pt/*", "https://www.fnac.pt/*", "https://k4g.com/*", "https://www.fanatical.com/*", "https://pt.webuy.com/*", "https://www.planetadelivros.pt/*", "https://www.zara.com/*", "https://www.pullandbear.com/*", "https://www.massimodutti.com/*", "https://www.bershka.com/*", "https://www.stradivarius.com/*", "https://www.oysho.com/*", "https://www.lefties.com/*", "https://www2.hm.com/*", "https://www.uniqlo.com/*", "https://www.zalando.pt/*", "https://www.adidas.pt/*", "https://www.kiabi.pt/*", "https://www.zarahome.com/*", "https://www.leroymerlin.pt/*", "https://www.ebay.es/*", "https://www.ebay.com/*", "https://www.facebook.com/marketplace/*"], "js": ["visit.js"], "run_at": "document_idle" }],
+  "content_scripts": [{ "matches": ["https://casa.sapo.pt/*", "https://k4g.com/*", "https://www.fanatical.com/*", "https://pt.webuy.com/*", "https://www.planetadelivros.pt/*", "https://www.zara.com/*", "https://www.pullandbear.com/*", "https://www.massimodutti.com/*", "https://www.bershka.com/*", "https://www.stradivarius.com/*", "https://www.oysho.com/*", "https://www.lefties.com/*", "https://www2.hm.com/*", "https://www.uniqlo.com/*", "https://www.zalando.pt/*", "https://www.adidas.pt/*", "https://www.kiabi.pt/*", "https://www.fnac.pt/*", "https://www.zarahome.com/*", "https://www.leroymerlin.pt/*", "https://www.ebay.es/*", "https://www.ebay.com/*", "https://www.facebook.com/marketplace/*"], "js": ["visit.js"], "run_at": "document_idle" }],
   "permissions": ["activeTab", "alarms", "notifications", "storage", "unlimitedStorage"],
   "host_permissions": [
     "https://www.worten.pt/*",

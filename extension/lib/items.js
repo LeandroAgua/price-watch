@@ -1,6 +1,11 @@
-import { lowest } from "./engine.js";
-import { codesOf, compare, isOneOff, kindOf } from "./match.js";
-import { EVERYDAY, siteFor, SITES } from "./sites.js";
+import { meetsTarget } from "./engine.js";
+import { isOver } from "./flights/trip.js";
+import { codesOf } from "./match/codes.js";
+import { compare } from "./match/compare.js";
+import { isOneOff, kindOf } from "./match/kinds.js";
+import { EVERYDAY } from "./shops/build.js";
+import { siteFor, SITES } from "./sites.js";
+import { groupBy } from "./text.js";
 
 // An item is one product, followed in one or more shops. Each shop keeps its own
 // record ("watch") with its own history; those of the same item share `item`.
@@ -18,6 +23,14 @@ export const offersOf = (watches, key) => Object.values(watches).filter((w) => i
 
 const FAILED = 3;
 export const canBuy = (offer) => offer.available !== false && (offer.failures ?? 0) < FAILED && offer.price != null;
+/** Whether automatic checks can still read it. */
+export const canCheck = (watch) => !siteFor(watch.url).visitOnly && !isOver(watch);
+
+/** A target you just chose. You see on the page if it is met, so there is no alert. */
+export function setTarget(offer, target) {
+  offer.target = target;
+  offer.targetMet = canBuy(offer) && meetsTarget(offer, target);
+}
 
 /**
  * The lowest price over time. A shop found later counts from the start at its
@@ -32,13 +45,7 @@ function bestHistory(offers) {
 
 /** Joins the shops of each item. The result looks like a watch, at the best price you can get now. */
 export function toItems(watches) {
-  const groups = new Map();
-  for (const watch of watches) {
-    const key = itemKey(watch);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(watch);
-  }
-  return [...groups].map(([key, list]) => {
+  return [...groupBy(watches, itemKey)].map(([key, list]) => {
     if (list.length === 1) return { ...list[0], key, offers: list };
     const offers = [...list].sort((a, b) => canBuy(b) - canBuy(a) || (a.price ?? Infinity) - (b.price ?? Infinity));
     const first = list.reduce((a, b) => (b.createdAt < a.createdAt ? b : a));
@@ -60,7 +67,10 @@ export function toItems(watches) {
 export const TRAITS = ["gtin", "brand", "mpn", "color", "year", "km", "home", "car"];
 
 /** What we know about the product from one shop. `name` is what the shop calls it, even if you renamed the item. */
-export const pageOf = (watch) => ({ title: watch.name ?? watch.title, url: watch.url, price: watch.price, ...Object.fromEntries(TRAITS.map((key) => [key, watch[key]])) });
+export const pageOf = (watch) => ({
+  title: watch.name ?? watch.title, url: watch.url, price: watch.price,
+  ...Object.fromEntries(TRAITS.map((key) => [key, watch[key]])),
+});
 
 /** The shop that identifies the product best. */
 export function bestPage(offers) {
@@ -84,13 +94,14 @@ export function join(watches, watch, other) {
     offer.title = watch.title;
     if (offer.target === target) continue;
     offer.target = target;
-    offer.targetMet = target != null && offer.available !== false && offer.price <= target; // nothing new to announce
+    offer.targetMet = meetsTarget(offer, target); // nothing new to announce
   }
 }
 
 /** Something you already follow in another shop. */
 export const twinOf = (watches, watch) =>
-  Object.values(watches).find((w) => w.kind === "product" && itemKey(w) !== itemKey(watch) && w.currency === watch.currency && compare(pageOf(w), pageOf(watch)) === "same");
+  Object.values(watches).find((w) =>
+    w.kind === "product" && itemKey(w) !== itemKey(watch) && w.currency === watch.currency && compare(pageOf(w), pageOf(watch)) === "same");
 
 /** The shops worth looking in: those that sell this kind of thing and publish what they sell. */
 export function shopsFor(offers) {
@@ -102,7 +113,8 @@ export function shopsFor(offers) {
   const kinds = kind === "any" ? EVERYDAY : [kind];
   const here = new Set(offers.map((o) => siteFor(o.url).domain));
   const name = page.brand || page.title;
-  return SITES.filter(({ domain, list }) => list?.sells.some((k) => kinds.includes(k)) && !here.has(domain) && (!list.brand || list.brand.test(name))).map((s) => s.domain);
+  const sells = ({ domain, list }) => list?.sells.some((k) => kinds.includes(k)) && !here.has(domain) && (!list.brand || list.brand.test(name));
+  return SITES.filter(sells).map((s) => s.domain);
 }
 
 /** Car searches from before version 1.9 no longer work. What is left is their address, with a message that says so. */
@@ -110,9 +122,13 @@ export function withoutSearches(watches) {
   for (const watch of Object.values(watches).filter((w) => w.kind === "search")) {
     const { id, url, title, price, currency, createdAt } = watch;
     if (price == null) delete watches[id];
-    else watches[id] = { id, kind: "product", used: true, url, title, price, currency, createdAt, target: null, history: [{ t: createdAt, p: price }], lastChecked: watch.lastChecked, nextCheck: watch.nextCheck, failures: FAILED, error: { key: "errSingleAd", params: { site: siteFor(url).name } }, paired: true };
+    else {
+      watches[id] = {
+        id, kind: "product", used: true, url, title, price, currency, createdAt, target: null, history: [{ t: createdAt, p: price }],
+        lastChecked: watch.lastChecked, nextCheck: watch.nextCheck, paired: true,
+        failures: FAILED, error: { key: "errSingleAd", params: { site: siteFor(url).name } },
+      };
+    }
   }
   return watches;
 }
-
-export const lowestOf = (offers) => Math.min(...offers.map((o) => lowest(o.history)));

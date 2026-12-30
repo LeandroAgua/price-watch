@@ -1,0 +1,79 @@
+import { AppError, BlockedError, storeError } from "../lib/errors.js";
+import { t } from "../lib/i18n.js";
+import { itemKey, offersOf } from "../lib/items.js";
+import { isPaused, PAUSE } from "../lib/pauses.js";
+import { siteFor } from "../lib/sites.js";
+import { load, save } from "../lib/storage.js";
+import { readUrl } from "../lib/web/fetcher.js";
+import { addAlerts, sendPending } from "./alerts.js";
+import { askFlight } from "./flights.js";
+import { exclusive } from "./store.js";
+import { applyReading, nextCheckOf, pair } from "./watches.js";
+
+// Reading again the pages you follow.
+
+const FAILURES_BEFORE_ALERT = 3;
+
+async function readAgain({ url, flight, price, currency }) {
+  const reading = flight ? await askFlight(flight) : await readUrl(url);
+  // Some sites now and then answer with the page for another country.
+  if (price != null && reading.currency !== currency) throw new AppError("errOtherCurrency");
+  return reading;
+}
+
+async function noteReading(watches, watch, reading) {
+  const events = await applyReading(watch, reading, watches);
+  pair(watches, watch);
+  const { [siteFor(watch.url).domain]: pause, ...others } = await load("paused", {});
+  if (pause) await save({ paused: others }); // it answers again
+  return events;
+}
+
+async function noteFailure(watch, error, asked) {
+  const { url } = watch;
+  const site = siteFor(url);
+  watch.error = storeError(error);
+  watch.failures = asked ? Math.max(watch.failures ?? 0, 1) : (watch.failures ?? 0) + 1;
+  watch.nextCheck = nextCheckOf(watch, await load("settings", {}));
+  if (error instanceof BlockedError) {
+    const paused = await load("paused", {});
+    const isKnown = isPaused(paused, url);
+    await save({ paused: { ...paused, [site.domain]: Date.now() + PAUSE } });
+    if (asked || isKnown) return [];
+    return [{ priority: "low", title: t("evBlocked", { site: site.name }), text: t("evBlockedText", { error: error.message }), url }];
+  }
+  if (asked || watch.failures !== FAILURES_BEFORE_ALERT) return [];
+  return [{ priority: "low", title: t("evFailing"), text: t("evFailingText", { title: watch.title, error: error.message, n: FAILURES_BEFORE_ALERT }), url }];
+}
+
+/** Reads one page again. `asked` when it was your click: you see the errors on the page, so there is no alert. */
+export async function checkWatch(id, asked = false) {
+  const saved = (await load("watches", {}))[id];
+  if (!saved) return;
+  let reading;
+  let error;
+  try {
+    reading = await readAgain(saved);
+  } catch (e) {
+    error = e;
+  }
+  await exclusive(async () => {
+    const watches = await load("watches", {});
+    const watch = watches[id];
+    if (!watch) return; // deleted while we were reading
+    const events = reading ? await noteReading(watches, watch, reading) : await noteFailure(watch, error, asked);
+    await save({ watches });
+    await addAlerts(events);
+  });
+  if (error) throw error;
+}
+
+/** Checks an item in every shop that allows it. Fails only if all of them do. */
+export async function check({ id }) {
+  const watches = await load("watches", {});
+  if (!watches[id]) throw new AppError("errNotTracked");
+  const offers = offersOf(watches, itemKey(watches[id])).filter((o) => !siteFor(o.url).visitOnly);
+  const results = await Promise.allSettled(offers.map((o) => checkWatch(o.id)));
+  sendPending();
+  if (results.length && results.every((r) => r.status === "rejected")) throw results[0].reason;
+}

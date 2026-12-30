@@ -1,11 +1,10 @@
 // The numbers of the Statistics tab. One small record for each day, so only today's is ever written.
 // Pure functions.
 
-import { isoDay } from "./flights.js";
+import { DAY, isoDay } from "./time.js";
 
 export const DAYS_KEPT = 30;
 const PREFIX = "stats:";
-const DAY = 86_400_000;
 const REFUSED = new Set([401, 402, 403, 429, 503]);
 
 export const dayKey = (time) => PREFIX + isoDay(new Date(time));
@@ -55,18 +54,9 @@ export function total(days) {
 /** The biggest first, as [name, numbers]. */
 export const ranked = (part) => Object.entries(part).sort(([, a], [, b]) => b.n - a.n || b.bytes - a.bytes);
 
+
 /** How many times a price you follow changed since then. The first price is not a change. */
 export const priceChanges = (watches, since) => watches.reduce((sum, w) => sum + (w.history ?? []).slice(1).filter((h) => h.t >= since).length, 0);
-
-/**
- * The sites that are paused now, the first to come back first. A key such as "find:shop.pt" is a
- * shop where only the search for the same item is paused: its prices are still checked.
- */
-export function pausesOf(paused, now) {
-  const list = Object.entries(paused).filter(([, until]) => until > now).sort(([, a], [, b]) => a - b);
-  const [finding, checking] = [true, false].map((find) => list.filter(([key]) => key.startsWith("find:") === find).map(([key, until]) => ({ domain: key.replace(/^find:/, ""), until })));
-  return { checking, finding: finding.filter(({ domain }) => !checking.some((one) => one.domain === domain)) };
-}
 
 // ---------- texts ----------
 

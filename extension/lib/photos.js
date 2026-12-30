@@ -1,6 +1,6 @@
 // Photos of homes and cars. They are shown from the address the site gives, never copied.
 
-export const FEW_PHOTOS = 6;
+const FEW_PHOTOS = 6;
 
 /** The address of a photo at the size of a card, or null when it can't be shown. */
 export function cleanPhoto(url) {

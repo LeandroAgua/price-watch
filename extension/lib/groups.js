@@ -1,9 +1,9 @@
 import { priceLevel } from "./engine.js";
+import { isPaused } from "./pauses.js";
 import { GROUPS, siteFor } from "./sites.js";
+import { groupBy, plain } from "./text.js";
 
 // Pure rules to keep long lists readable: search and grouping.
-
-const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** True when every word of the query is somewhere in the texts, ignoring accents. */
 export function matches(query, ...texts) {
@@ -12,22 +12,14 @@ export function matches(query, ...texts) {
 }
 
 /** What deserves a look comes first; what did not move comes last. */
-export const STATUSES = ["reached", "record", "down", "up", "problem", "same"];
+const STATUSES = ["reached", "record", "down", "up", "problem", "same"];
 
-export function statusOf(watch, paused, now) {
-  if (watch.error || paused[siteFor(watch.url).domain] > now) return "problem";
+function statusOf(watch, paused, now) {
+  if (watch.error || isPaused(paused, watch.url, now)) return "problem";
   return watch.targetMet ? "reached" : priceLevel(watch, now);
 }
 
-function collect(list, keyOf) {
-  const groups = new Map();
-  for (const entry of list) {
-    const key = keyOf(entry);
-    if (!groups.has(key)) groups.set(key, { key, items: [] });
-    groups.get(key).items.push(entry);
-  }
-  return [...groups.values()];
-}
+const collect = (list, keyOf) => [...groupBy(list, keyOf)].map(([key, items]) => ({ key, items }));
 
 const inOrder = (order) => (a, b) => order.indexOf(a.key) - order.indexOf(b.key);
 /** The type of a shop, among those of products. A site that sells anything, homes too, is second-hand. */

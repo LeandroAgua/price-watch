@@ -1,24 +1,10 @@
-import { locale, t } from "./i18n.js";
+import { money } from "./format.js";
+import { t } from "./i18n.js";
 import { siteFor } from "./sites.js";
+import { DAY } from "./time.js";
 
 // Pure rules: given what we knew and what we just read, decide what to store
 // and which alerts to raise. No browser APIs here, so it is easy to test.
-
-export function money(value, currency = "EUR") {
-  try {
-    return new Intl.NumberFormat(locale(), { style: "currency", currency }).format(value);
-  } catch {
-    return `${value.toFixed(2)} ${currency}`;
-  }
-}
-
-export function currencySymbol(currency = "EUR") {
-  try {
-    return new Intl.NumberFormat(locale(), { style: "currency", currency }).formatToParts(1).find((p) => p.type === "currency").value;
-  } catch {
-    return currency;
-  }
-}
 
 const TOO_LOW = 0.3;
 const TOO_HIGH = 3;
@@ -49,8 +35,7 @@ function recordPrice(record, price, now) {
 
 export const lowest = (history) => Math.min(...history.map((h) => h.p));
 
-const DAY = 86_400_000;
-export const TREND_DAYS = 30;
+const TREND_DAYS = 30;
 const BIG_MOVE = 0.05;
 
 /** How much a price moved in the last 30 days (or since we started, if later). */
@@ -97,56 +82,48 @@ export function highlights(watches, now, limit = 4) {
 }
 
 /** A smaller drop is not worth a message. */
-export const WORTH_TELLING = 0.02;
+const WORTH_TELLING = 0.02;
 export const clearlyLower = (price, than) => price <= than * (1 - WORTH_TELLING);
+
+export const meetsTarget = (page, target) => target != null && page.available !== false && page.price <= target;
 
 /**
  * `others` is the same product in other shops: only the best of them all deserves an alert.
  * `low` is the lowest price you know about. Small drops leave it alone, so several of them add up to one alert.
  */
 export function applyProduct(watch, reading, now, others = []) {
-  const events = [];
-  const first = watch.price == null;
   const before = watch.price;
+  const first = before == null;
   const known = first ? null : Math.min(...[watch, ...others].map((w) => w.low ?? lowest(w.history)));
   const soldOut = watch.available === false;
   watch.title ||= reading.title;
   const title = others.length ? `${watch.title} (${siteFor(watch.url).name})` : watch.title;
   watch.currency = reading.currency;
-  const result = recordPrice(watch, reading.price, now);
+  const inMoney = (value) => money(value, watch.currency);
+  const change = recordPrice(watch, reading.price, now);
 
-  if (result === "suspicious") {
-    events.push({
-      priority: "low",
-      title: t("evUnusual"),
-      text: t("evUnusualText", { title, price: money(reading.price, reading.currency), before: money(before, reading.currency) }),
-      url: watch.url,
-    });
-    return events;
+  if (change === "suspicious") {
+    const text = t("evUnusualText", { title, price: inMoney(reading.price), before: inMoney(before) });
+    return [{ priority: "low", title: t("evUnusual"), text, url: watch.url }];
   }
 
   watch.available = reading.available;
-  const met = watch.target != null && watch.available && watch.price <= watch.target;
+  watch.low ??= first ? watch.price : known;
+  const price = inMoney(watch.price);
+  const met = watch.available && meetsTarget(watch, watch.target);
   const beaten = others.some((o) => o.targetMet && o.price <= watch.price);
   const elsewhere = others.some((o) => o.available !== false && !o.error && o.price <= watch.price);
-  watch.low ??= first ? watch.price : known;
+
+  let event = null;
   if (met && !watch.targetMet && !beaten) {
-    events.push({
-      priority: "high",
-      title: t("evTarget"),
-      text: t("evTargetText", { title, price: money(watch.price, watch.currency), target: money(watch.target, watch.currency) }),
-      url: watch.url,
-    });
+    event = { priority: "high", title: t("evTarget"), text: t("evTargetText", { title, price, target: inMoney(watch.target) }) };
   } else if (soldOut && watch.available && !elsewhere) {
-    events.push({ priority: "high", title: t("evBack"), text: t("evBackText", { title, price: money(watch.price, watch.currency) }), url: watch.url });
-  } else if (!first && watch.available && result === "changed" && clearlyLower(watch.price, known)) {
-    events.push({
-      title: t("evLowest"),
-      text: t("evLowestText", { title, price: money(watch.price, watch.currency), before: money(before, watch.currency) }),
-      url: watch.url,
-    });
+    event = { priority: "high", title: t("evBack"), text: t("evBackText", { title, price }) };
+  } else if (!first && watch.available && change === "changed" && clearlyLower(watch.price, known)) {
+    event = { title: t("evLowest"), text: t("evLowestText", { title, price, before: inMoney(before) }) };
   }
-  if (events.length) watch.low = Math.min(watch.low, watch.price);
   watch.targetMet = met;
-  return events;
+  if (!event) return [];
+  watch.low = Math.min(watch.low, watch.price);
+  return [{ ...event, url: watch.url }];
 }

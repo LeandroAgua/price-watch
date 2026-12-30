@@ -26,7 +26,7 @@ To update, replace the files and click reload on `chrome://extensions`. Removing
 
 ## Supported sites
 
-More than 200, listed in the extension and in [`sites.js`](extension/lib/sites.js). Many other shops work too, if their pages have standard product data (JSON-LD).
+More than 200, listed in the extension and in [`shops/`](extension/lib/shops). Many other shops work too, if their pages have standard product data (JSON-LD).
 
 Some sites do not allow automatic reading, such as Fnac, Zara, eBay and Facebook Marketplace. Their prices update only when you open the page.
 
@@ -40,7 +40,14 @@ Some sites do not allow automatic reading, such as Fnac, Zara, eBay and Facebook
 
 Plain JavaScript, with no packages to install. Run the tests with `npm test` (Node 20 or later).
 
-To add a shop, add it to [`sites.js`](extension/lib/sites.js) and its address to `host_permissions` in [`manifest.json`](extension/manifest.json). If the shop has its own page format, add a reader to [`readers.js`](extension/lib/readers.js).
+| Folder in `extension/` | What it has |
+| --- | --- |
+| `background/` | Checks, alerts and everything that runs by itself |
+| `dashboard/` | The main page, one file for each part |
+| `ui/` | Buttons, cards, lists and graphs shared by the pages |
+| `lib/` | The rules: shops, reading pages, comparing products, searches, flights and texts |
+
+To add a shop, add it to its type in [`shops/`](extension/lib/shops) and its address to `host_permissions` in [`manifest.json`](extension/manifest.json). If the shop has its own page format, add a reader to [`readers/`](extension/lib/readers).
 
 ## License
 

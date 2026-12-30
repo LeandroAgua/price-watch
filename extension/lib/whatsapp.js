@@ -1,5 +1,7 @@
-import { AppError, t } from "./i18n.js";
-import { startRequest } from "./meter.js";
+import { AppError } from "./errors.js";
+import { t } from "./i18n.js";
+import { groupBy } from "./text.js";
+import { startRequest } from "./web/meter.js";
 
 // WhatsApp messages go through CallMeBot, a free third-party service for
 // personal use. To use another provider, change only this file.
@@ -21,7 +23,7 @@ export function cleanKey(text) {
   return key;
 }
 
-const plain = (text) => text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const withoutTags = (text) => text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
 const MAX_LENGTH = 1800;
 const RANK = { high: 0, low: 2 };
@@ -33,10 +35,8 @@ const RANK = { high: 0, low: 2 };
 export function composeMessage(alerts) {
   const body = (a) => (a.text.includes(a.url) ? a.text : `${a.text}\n${a.url}`);
   if (alerts.length === 1) return `*${alerts[0].title}*\n${body(alerts[0])}`;
-  const groups = new Map();
-  for (const alert of [...alerts].sort((a, b) => (RANK[a.priority] ?? 1) - (RANK[b.priority] ?? 1))) {
-    groups.set(alert.title, [...(groups.get(alert.title) ?? []), alert]);
-  }
+  const inOrder = [...alerts].sort((a, b) => (RANK[a.priority] ?? 1) - (RANK[b.priority] ?? 1));
+  const groups = groupBy(inOrder, (alert) => alert.title);
   let text = `*PriceWatch: ${t("alertsCount", { n: alerts.length })}*`;
   let included = 0;
   for (const [title, group] of groups) {
@@ -66,7 +66,7 @@ export async function sendWhatsApp({ phone, apikey }, text) {
   }
   // The reply repeats our message before the result. Drop it, or a word such as
   // "error" inside an alert would look like a failure.
-  const reply = plain(answer).replace(plain(text), " ").replace(/^.*?Text to send:/i, "").trim();
+  const reply = withoutTags(answer).replace(withoutTags(text), " ").replace(/^.*?Text to send:/i, "").trim();
   if (response.status === 203 || /apikey is invalid/i.test(reply)) throw new AppError("errBadKey");
   if (response.status !== 200 || /\berror\b/i.test(reply)) {
     // The reply can echo the key, so keep it out of the message.
