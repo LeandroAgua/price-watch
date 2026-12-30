@@ -9,9 +9,10 @@ import { renderAlerts } from "./alerts.js";
 import { loadChecks, noteChecks } from "./checks.js";
 import { openDetail, refreshDetail } from "./detail/detail.js";
 import { renderFlights } from "./flights.js";
+import { PAGES, showPage } from "./open.js";
 import { renderAll, renderItems } from "./render.js";
-import { state, TABS } from "./state.js";
-import { showStats } from "./tabs.js";
+import { sectionOf } from "./sections.js";
+import { state } from "./state.js";
 
 // The dashboard: it draws everything once, and then follows what changes.
 
@@ -22,18 +23,19 @@ function closeFromOutside(dialog) {
     if (target === dialog && (x < box.left || x > box.right || y < box.top || y > box.bottom)) dialog.close();
   });
 }
-for (const id of ["detail", "settings"]) closeFromOutside($(id));
+closeFromOutside($("detail"));
 
 setLanguage((await load("settings", {})).language);
 
-// An item opened from an alert or the popup brings its own tab.
+// An item opened from an alert or the popup brings its own section.
 const wantedId = location.hash.slice(1);
 const wanted = (await load("watches", {}))[wantedId];
 const first = wanted ? tabOf(wanted) : localStorage.getItem("tab");
-if (TABS.includes(first)) state.tab = first;
+const section = sectionOf(first);
+if (section) Object.assign(state, { tab: section.tab, type: section.type });
 await loadChecks();
 await renderAll();
-if (first === "stats") showStats(true);
+if (PAGES.includes(first)) showPage(first);
 keepCheckedTrue();
 
 let later;

@@ -1,8 +1,8 @@
 # PriceWatch
 
-A Chrome extension that follows the prices of products, homes, used cars and flights in Portugal. It keeps the price history and sends alerts on WhatsApp. No server: everything stays in your Chrome.
+A Chrome extension that follows the prices of products, homes, used cars, flights and fuel in Portugal. It keeps the price history and sends alerts on WhatsApp. No server: everything stays in your Chrome.
 
-![PriceWatch following a new product, then showing the price history of a product and of a flight](docs/demo.gif)
+![PriceWatch following a new product, then showing its price history, a flight and the cheapest fuel nearby](docs/demo.gif)
 
 *Demo with made-up products and prices.*
 
@@ -12,8 +12,10 @@ A Chrome extension that follows the prices of products, homes, used cars and fli
 - **Second-hand:** each product also shows matching ads from Vinted and OLX, apart from its price.
 - **Homes and cars:** search several sites at once with filters, follow ads and get alerts of new ones.
 - **Flights:** follow routes and dates, compare the options and see who sells them.
+- **Fuel:** find the cheapest stations by town or district and follow their prices. The data is official, from [DGEG](https://precoscombustiveis.dgeg.gov.pt/), for the mainland only.
 - **Alerts:** target price, price drops, back in stock, or cheaper in another shop. By Chrome notification and WhatsApp.
 - **Also:** price graphs, statistics, backup to a file, and Portuguese (default) or English.
+- **Sidebar:** everything you follow by type, with a search, so it stays simple with hundreds of types.
 
 ## Install
 
@@ -49,7 +51,9 @@ Plain JavaScript, with no packages to install. Run the tests with `npm test` (No
 | `background/` | Checks, alerts and everything that runs by itself |
 | `dashboard/` | The main page, one file for each part |
 | `ui/` | Buttons, cards, lists and graphs shared by the pages |
-| `lib/` | The rules: shops, reading pages, comparing products, searches, flights and texts |
+| `lib/` | The rules: shops, reading pages, comparing products, searches, flights, fuel and texts |
+
+The sidebar gets its types from `GROUPS` in [`sites.js`](extension/lib/sites.js), so a new type shows up by itself.
 
 To add a shop, add it to its type in [`shops/`](extension/lib/shops) and its address to `host_permissions` in [`manifest.json`](extension/manifest.json). If the shop has its own page format, add a reader to [`readers/`](extension/lib/readers).
 

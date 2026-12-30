@@ -6,11 +6,21 @@ import { $ } from "../../ui/dom.js";
 
 export async function renderWhatsApp() {
   const { phone, apikey } = await load("settings", {});
-  $("connect").hidden = $("setup").hidden = !!apikey;
+  $("connect").hidden = $("start-whatsapp").hidden = !!apikey;
   $("connected").hidden = !apikey;
-  $("connected-text").textContent = apikey ? `✓ ${t("connectedTo", { phone })}` : "";
+  if (apikey) showSetup(false);
+  $("connected-text").textContent = apikey ? `✓ ${t("connectedTo", { phone })}` : t("whatsappOff");
+  $("connected-text").classList.toggle("good", !!apikey);
+  $("whatsapp-help").textContent = apikey ? t("waTogether") : "";
   $("activate").href = ACTIVATION_LINK;
 }
+
+/** The steps to connect only show when you ask for them. */
+export function showSetup(on) {
+  $("setup").hidden = !on || $("start-whatsapp").hidden;
+  $("start-whatsapp").setAttribute("aria-expanded", !$("setup").hidden);
+}
+$("start-whatsapp").onclick = () => showSetup($("setup").hidden);
 
 $("whatsapp").onsubmit = (event) => {
   event.preventDefault();
@@ -24,4 +34,4 @@ $("test").onclick = () => act($("test"), $("whatsapp-status"), () => call("testW
 $("disconnect").onclick = () => act($("disconnect"), $("whatsapp-status"), async () => {
   await call("disconnectWhatsApp");
   await renderWhatsApp();
-}, t("whatsappOff"));
+});

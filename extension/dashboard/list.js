@@ -11,9 +11,9 @@ import { group, shortList } from "../ui/lists.js";
 import { removeItems } from "../ui/undo.js";
 import { chooseAll, chooseCard, drawChoosing, isChoosing, startChoosing } from "./choose.js";
 import { openDetail } from "./detail/detail.js";
-import { hasForm, isSearched, itemsOf, shown, state } from "./state.js";
+import { hasForm, isSearched, itemsHere, sectionId, shown, state } from "./state.js";
 
-// What you follow in the open tab: searched, sorted and in groups.
+// What you follow in the open section: searched, sorted and in groups.
 
 const FEW_ITEMS = 8; // up to here a plain list is simpler than groups
 
@@ -24,11 +24,12 @@ const keyOf = (id) => (state.tab === "products" ? "" : state.tab + ":") + id;
 export function prepareList() {
   const { tab } = state;
   const flights = tab === "flights";
-  for (const one of $("group").options) one.hidden = (hasForm() && one.value === "shop") || (tab !== "products" && one.value === "type");
+  for (const one of $("group").options) one.hidden = (hasForm() && one.value === "shop") || (one.value === "type" && (tab !== "products" || state.type));
   $("group").querySelector("[value=shop]").textContent = t(isSearched() ? "bySite" : "byShop");
   $("sort").querySelector("[value=departure]").hidden = !flights;
   $("group").value = localStorage.getItem(keyOf("group")) ?? "status";
-  const usual = { flights: "departure", fuel: "price" }[tab] ?? (itemsOf(tab).length > FEW_ITEMS ? "moves" : "new");
+  if ($("group").selectedOptions[0]?.hidden) $("group").value = "status";
+  const usual = { flights: "departure", fuel: "price" }[tab] ?? (itemsHere().length > FEW_ITEMS ? "moves" : "new");
   $("sort").value = localStorage.getItem(keyOf("sort")) ?? usual;
   $("search").value = "";
 }
@@ -81,12 +82,13 @@ function foundText(query, n) {
 
 export function drawList() {
   const { tab } = state;
-  const items = itemsOf(tab);
+  const items = itemsHere();
   const many = items.length > FEW_ITEMS;
   const query = many ? $("search").value.trim() : "";
   const by = $("group").value;
-  $("empty").hidden = tab !== "products" || items.length > 0;
-  $("empty-line").hidden = tab === "products" || items.length > 0;
+  const isStart = sectionId() === "products"; // the only one that explains how to start
+  $("empty").hidden = !isStart || items.length > 0;
+  $("empty-line").hidden = isStart || items.length > 0;
   $("pace-line").hidden = tab !== "flights" || !items.length;
   $("sort").hidden = items.length < 3;
   $("group").hidden = $("search").hidden = !many;
@@ -100,7 +102,7 @@ export function drawList() {
 
   const className = isSearched() ? "ads" : undefined;
   redraw($("watches"), !many || query || by === "none"
-    ? shortList(`${tab}:items:${query}`, list, card, { first: 20, shown, className })
+    ? shortList(`${sectionId()}:items:${query}`, list, card, { first: 20, shown, className })
     : inGroups(list, by, now, className));
 }
 
@@ -135,7 +137,7 @@ const STATUS_LOOK = {
 };
 
 function inGroups(list, by, now, className) {
-  const view = `${state.tab}:${by}`;
+  const view = `${sectionId()}:${by}`;
   const groups = groupWatches(list, by, state.paused, now);
   const describe = ({ key, items }) => {
     const content = () => {
@@ -148,5 +150,5 @@ function inGroups(list, by, now, className) {
     }
     return { title: by === "shop" ? siteFor(items[0].url).name : t(GROUPS[key]), extra: levelCounts(items, now), content };
   };
-  return shortList(`${state.tab}:groups:${by}`, groups, groupList(view, groups, describe), { first: 10, shown });
+  return shortList(`${sectionId()}:groups:${by}`, groups, groupList(view, groups, describe), { first: 10, shown });
 }

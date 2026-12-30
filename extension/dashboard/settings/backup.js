@@ -7,7 +7,6 @@ import { isoDay, MINUTE } from "../../lib/time.js";
 import { act, call } from "../../ui/call.js";
 import { $, el } from "../../ui/dom.js";
 import { renderAll } from "../render.js";
-import { renderInterval } from "./settings.js";
 
 // A copy of what you follow, to keep or to take to another Chrome.
 
@@ -51,6 +50,5 @@ $("restore-now").onclick = () => {
     forgetCopy();
     setLanguage((await load("settings", {})).language);
     await renderAll();
-    await renderInterval();
   }, () => t("restored", { n: added }));
 };

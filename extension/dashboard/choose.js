@@ -3,7 +3,7 @@ import { watchCard } from "../ui/card.js";
 import { $, el } from "../ui/dom.js";
 import { drawChecks } from "./checks.js";
 import { drawList, removeFromList } from "./list.js";
-import { itemsOf, state } from "./state.js";
+import { itemsHere } from "./state.js";
 
 // Removing several items at once.
 
@@ -62,6 +62,6 @@ export function drawChoosing(items, listed) {
 $("remove-several").onclick = () => startChoosing(true);
 $("cancel-choose").onclick = () => startChoosing(false);
 $("remove-chosen").onclick = () => {
-  const list = itemsOf(state.tab).filter((w) => chosen.has(w.id));
+  const list = itemsHere().filter((w) => chosen.has(w.id));
   if (list.length === 1 || confirm(t("confirmRemove", { n: list.length }))) removeFromList(list);
 };
