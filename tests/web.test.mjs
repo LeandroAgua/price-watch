@@ -3,7 +3,7 @@ import test from "node:test";
 import { BlockedError } from "../extension/lib/errors.js";
 import { count, newDay, ranked, total } from "../extension/lib/stats.js";
 import { addresses } from "../extension/lib/web/catalog.js";
-import { readUrl } from "../extension/lib/web/fetcher.js";
+import { readList, readUrl } from "../extension/lib/web/fetcher.js";
 import { listenToRequests, startRequest } from "../extension/lib/web/meter.js";
 import { checkOnline, isOffline, setOffline } from "../extension/lib/web/online.js";
 import { isAllowed, parseRobots } from "../extension/lib/web/robots.js";
@@ -38,6 +38,14 @@ test("in offline mode nothing is asked to the internet", async (t) => {
 test("a refused page raises BlockedError", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => new Response("", { status: String(url).endsWith("robots.txt") ? 404 : 403 }));
   await assert.rejects(readUrl("https://blocked.pt/p"), BlockedError);
+});
+
+test("a page that checks if you are a person is a refusal, also in place of a product list", async (t) => {
+  for (const title of ["Just a moment...", "Client Challenge"]) {
+    t.mock.method(globalThis, "fetch", async (url) => (url.endsWith("robots.txt") ? new Response("") : new Response(`<html><title>${title}</title>`)));
+    await assert.rejects(readUrl("https://check.pt/p"), BlockedError);
+    await assert.rejects(readList("https://check.pt/sitemap.xml"), BlockedError);
+  }
 });
 
 test("a sold car that sends us to a list counts as gone", async (t) => {

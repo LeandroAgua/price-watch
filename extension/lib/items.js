@@ -124,9 +124,11 @@ export function shopsFor(offers) {
 export function shopsToOpen(offers) {
   const page = bestPage(offers);
   const here = new Set(offers.map((o) => siteFor(o.url).domain));
-  const runs = kindOf(page) === "games" ? plays(page) : [];
-  return SITES.filter((s) => s.lookThere && s.group === kindOf(page) && !here.has(s.domain) && !clash(runs, [s.plays]))
-    .map(({ name, lookThere }) => ({ name, url: lookThere(gameName(page.title)) }));
+  const kind = kindOf(page);
+  const runs = kind === "games" ? plays(page) : [];
+  const words = kind === "games" ? gameName(page.title) : (codesOf(page).gtin ?? page.title);
+  return SITES.filter((s) => s.lookThere && s.group === kind && !here.has(s.domain) && !clash(runs, [s.plays]))
+    .map(({ name, lookThere }) => ({ name, url: lookThere(words) }));
 }
 
 /** Car searches from before version 1.9 no longer work. What is left is their address, with a message that says so. */

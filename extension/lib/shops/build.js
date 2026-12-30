@@ -9,7 +9,7 @@
 //   `page` changes an address of the list into the one to read.
 //   A shop that lets us use its search has `search` instead: where to ask, and how to
 //   read the names and addresses in the answer.
-// `lookThere` is the search of a shop we can't look in: you open it yourself.
+// `lookThere` is the search of a shop we can't look in, by name or by ISBN: you open it yourself.
 // `ad` is what the address of a single ad looks like, so a results page is never
 //   read as one.
 // `homes` is where a site that sells more than homes keeps them. With `asTold`,

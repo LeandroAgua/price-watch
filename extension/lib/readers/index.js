@@ -1,6 +1,6 @@
 import { readStation } from "../fuel/stations.js";
 import { readJsonLd, readMeta } from "./jsonld.js";
-import { readIad, readKobo, readMicrodata, readPiscaPisca, readSapo, readStandvirtual, readSteam, readVinted } from "./shops.js";
+import { readIad, readKobo, readMicrodata, readPiscaPisca, readSapo, readStandvirtual, readSteam, readVinted, readXbox } from "./shops.js";
 
 // Readers turn a page's HTML into { title, price, currency, available } and what
 // helps to recognise the product. Each shop names the one it uses (see shops/).
@@ -16,5 +16,6 @@ export const READERS = {
   piscapisca: readPiscaPisca,
   sapo: readSapo,
   vinted: readVinted,
+  xbox: readXbox,
   fuel: readStation,
 };

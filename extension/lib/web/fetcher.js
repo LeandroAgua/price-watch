@@ -46,8 +46,11 @@ async function get(url, why, { read = textOf, seconds = 25 } = {}) {
   return { status: response.status, finalUrl: response.url || url, text };
 }
 
-function checkStatus(status) {
-  if (REFUSED.includes(status)) throw new BlockedError("errRefused", { status });
+/** Some shops answer 200 with a page that checks if you are a person. That is a refusal too. */
+const isBotCheck = (text) => /<title>\s*(Just a moment|Client Challenge)/i.test(text.slice(0, 20_000));
+
+function checkStatus(status, text) {
+  if (REFUSED.includes(status) || isBotCheck(text)) throw new BlockedError("errRefused", { status });
   if (status !== 200) throw new AppError("errStatus", { status });
 }
 
@@ -67,7 +70,7 @@ async function checkRobots(url, why) {
 export async function readList(url) {
   await checkRobots(url, "find");
   const { status, text } = await get(url, "find", { read: unzipped, seconds: 60 });
-  checkStatus(status);
+  checkStatus(status, text);
   return text;
 }
 
@@ -75,9 +78,8 @@ export async function readList(url) {
 export async function getPage(url, why) {
   await checkRobots(url, why);
   const { status, finalUrl, text } = await get(url, why);
-  if (/<title>\s*Just a moment/i.test(text)) throw new BlockedError("errRefused", { status });
   if (status === 404 || status === 410) throw new ReadError("errGone");
-  checkStatus(status);
+  checkStatus(status, text);
 
   const site = siteFor(url);
   if (siteFor(finalUrl).domain !== site.domain) throw new ReadError("errRedirect");

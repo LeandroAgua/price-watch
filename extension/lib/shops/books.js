@@ -5,7 +5,9 @@ import { shopsOf } from "./build.js";
 const shop = shopsOf("books");
 
 export default [
-  shop("wook.pt", "Wook", "https://www.wook.pt/"),
+  shop("wook.pt", "Wook", "https://www.wook.pt/", { visitOnly: true, dropQuery: true,
+    lookThere: (words) => `https://www.wook.pt/pesquisa?keyword=${encodeURIComponent(words)}`, // an ISBN opens the page of the book
+  }),
   shop("bertrand.pt", "Bertrand", "https://www.bertrand.pt/", {
     list: { map: "https://www.bertrand.pt/sitemaps.xml", files: /\/sitemap1\//, only: /\/livro\//, sells: ["books"] },
   }),

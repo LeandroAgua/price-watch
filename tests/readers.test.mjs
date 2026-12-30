@@ -169,6 +169,27 @@ test("Vinted: the price of the seller, and whether it is still for sale", () => 
   assert.throws(() => readPage(siteFor("https://www.vinted.pt/"), "<html></html>", "https://www.vinted.pt/items/1-x"), (e) => e.key === "errNoPrice");
 });
 
+test("Xbox: the price for everyone, and not the one for who has Game Pass", () => {
+  const offer = (listPrice, eligibility, ...availabilityActions) => ({ price: { listPrice, currency: "EUR", eligibilityInfo: { eligibility }, availabilityActions } });
+  const state = { core2: { products: {
+    productSummaries: { "9ABC": { title: "Forza Horizon 5" } },
+    availabilitySummaries: { "9ABC": { "0010": { a: offer(29.99, "Remediation", "Purchase"), b: offer(39.99, "None", "Purchase"), c: offer(9.99, "None", "Details") }, "0017": { d: offer(0, "None", "Purchase") } }, OTHER: { "0010": { e: offer(1, "None", "Purchase") } } },
+  } } };
+  const url = "https://www.xbox.com/pt-PT/games/store/forza-horizon-5/9abc";
+  const html = (data) => `<script>\n window.__PRELOADED_STATE__ = ${JSON.stringify(data)};\n window.env = {};</script>`;
+  const { title, price, currency } = readPage(siteFor(url), html(state), url);
+  assert.deepEqual([title, price, currency], ["Forza Horizon 5", 39.99, "EUR"]);
+  assert.equal(readPage(siteFor(url), ld({ "@type": "Product", name: "Elden Ring", offers: { price: 38.99 } }) + html(state), url).price, 38.99);
+  for (const other of [html({}), "<html></html>"]) assert.throws(() => readPage(siteFor(url), other, url), (e) => e.key === "errNoPrice");
+});
+
+test("Wook says the price and the ISBN of a book", () => {
+  const url = "https://www.wook.pt/livro/o-palacio-das-lagrimas/33915120";
+  const html = `<meta property="og:title" content="O Palácio das Lágrimas de José Rodrigues dos Santos - Livro - WOOK">` + ld({ "@context": "http://schema.org/", "@type": "Book", additionalType: "http://schema.org/Product", name: "O Palácio das Lágrimas", url, offers: { price: "24.75" }, isbn: "9789895874125", type: "Book" });
+  const { title, price, currency, gtin } = readPage(siteFor(url), html, url);
+  assert.deepEqual({ title, price, currency, gtin }, { title: "O Palácio das Lágrimas", price: 24.75, currency: "EUR", gtin: "9789895874125" });
+});
+
 test("photos are shown from the sites that allow it, at the size of a card", () => {
   const apollo = "https://ireland.apollo.olxcdn.com/v1/files/abc-PT/image";
   for (const end of ["", ";s=1200x0", ";s=320x240"]) assert.equal(cleanPhoto(apollo + end), apollo + ";s=640x480");

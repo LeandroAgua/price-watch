@@ -19,7 +19,7 @@ export default [
   // `plays` is where the games of a shop run, for pages that do not say it.
   shop("steampowered.com", "Steam", "https://store.steampowered.com/", { plays: "pc", reader: "steam", dropQuery: true, source: (url) => url.replace(/\/app\/(\d+).*/, "/api/appdetails?appids=$1&cc=pt&filters=basic,price_overview"), list: { search: steamSearch, sells: ["games"] } }),
   shop("playstation.com", "PlayStation Store", "https://store.playstation.com/pt-pt/", { dropQuery: true }),
-  shop("xbox.com", "Xbox", "https://www.xbox.com/pt-PT/", { plays: "xbox", dropQuery: true }),
+  shop("xbox.com", "Xbox", "https://www.xbox.com/pt-PT/", { plays: "xbox", reader: "xbox", dropQuery: true }),
   shop("epicgames.com", "Epic Games", "https://store.epicgames.com/pt-BR/", { plays: "pc", visitOnly: true, dropQuery: true,
     tidy: (url) => (url.pathname = url.pathname.replace(/^\/[a-z]{2}(-[A-Za-z]{2,4})?(?=\/p\/)/, "")), // the same page in any language
     lookThere: (words) => `https://store.epicgames.com/browse?q=${encodeURIComponent(words)}&sortBy=relevancy&sortDir=DESC`,

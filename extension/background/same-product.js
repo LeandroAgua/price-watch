@@ -119,19 +119,28 @@ export async function findShops(deadline) {
 export const findSoon = () => findShops(Date.now() + LOOK_TIME).then(sendPending).catch(() => {});
 
 /**
- * A page you opened, in a shop that only you can read. If it looks like something you
- * follow, it goes to the questions of that item. Call it from inside `exclusive`.
+ * A page you opened, in a shop that only you can read. If it is something you follow,
+ * the shop is added to that item. If it only looks like it, it goes to the questions.
+ * Call it from inside `exclusive`.
  */
 export async function suggest(url, reading) {
   const [watches, finds] = [await load("watches", {}), await load("finds", {})];
   const { domain } = siteFor(url);
+  let events = [];
   for (const { key, offers } of toItems(Object.values(watches).filter((w) => w.kind === "product"))) {
     if (offers[0].currency !== reading.currency || offers.some((o) => siteFor(o.url).domain === domain)) continue;
     const find = (finds[key] ??= { at: 0, left: [], maybe: [], skip: [] });
-    if (find.skip.includes(url) || sameAs(offers, { ...reading, url }) === "different") continue;
+    const verdict = sameAs(offers, { ...reading, url });
+    if (find.skip.includes(url) || verdict === "different") continue;
+    if (verdict === "same") {
+      find.maybe = find.maybe.filter((m) => m.url !== url);
+      events = await addShop(watches, offers[0], { url, reading });
+      break;
+    }
     find.maybe = [...find.maybe.filter((m) => m.url !== url), { url, ...reading }];
   }
-  await save({ finds });
+  await save({ watches, finds });
+  await addAlerts(events);
 }
 
 /** Looks in every shop again, for example after learning the barcode. Call it from inside `exclusive`. */

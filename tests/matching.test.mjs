@@ -134,6 +134,15 @@ test("games are looked for in Steam and GOG by name, and in Epic by you", async 
   assert.deepEqual([...shopsToOpen(game("Elden Ring PS5", "https://www.xtralife.com/x")), ...shopsToOpen(game("RimWorld", "https://store.epicgames.com/p/rimworld")), ...shopsToOpen(game("TV", "https://www.worten.pt/tv"))], []);
 });
 
+test("a book is looked for in Wook by you, by its ISBN or by its name", () => {
+  const book = (more) => [{ ...page("O Palácio das Lágrimas", { url: "https://www.bertrand.pt/livro/x/1", ...more }), kind: "product" }];
+  const wook = (offers) => shopsToOpen(offers).map((s) => [s.name, new URL(s.url).searchParams.get("keyword")]);
+  assert.deepEqual(wook(book({ gtin: "9789895874125" })), [["Wook", "9789895874125"]]);
+  assert.deepEqual(wook(book()), [["Wook", "O Palácio das Lágrimas"]]);
+  assert.deepEqual(wook(book({ url: "https://www.wook.pt/livro/x/1" })), []);
+  assert.ok(!shopsFor(book()).includes("wook.pt")); // it refuses automatic requests
+});
+
 test("the name to search for has no shop, platform or key in it", () => {
   const names = { "The Witcher 3: Wild Hunt - PC (GOG) Europe": "The Witcher 3: Wild Hunt", "EA SPORTS FC™ 26 Steam Key": "EA SPORTS FC 26", "Need for Speed Heat": "Need for Speed Heat", "PC Building Simulator": "PC Building Simulator", "Keystone": "Keystone" };
   assert.deepEqual(Object.keys(names).map(gameName), Object.values(names));
