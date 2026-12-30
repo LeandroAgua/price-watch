@@ -64,7 +64,7 @@ export function drawChecks() {
   const n = failed().length;
   const { left, total } = progress(pagesHere());
   $("check-all").hidden = isChoosing() || !checkable().length;
-  $("check-all").disabled = left > 0;
+  $("check-all").disabled = left > 0 || state.offline;
   $("checks").hidden = !(left || n || (total && done.has(state.tab)));
   if ($("checks").hidden) return;
   const button = (key, onclick) => el("button", { type: "button", className: "text", "data-key": key, textContent: t(key), onclick });

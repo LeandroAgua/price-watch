@@ -13,12 +13,14 @@ import { sectionId, state } from "./state.js";
 
 /** Reads again what you follow, and draws it. */
 export async function renderItems() {
-  const { watches = {}, paused = {}, finds = {}, searches = {} } = await chrome.storage.local.get(["watches", "paused", "finds", "searches"]);
+  const { watches = {}, paused = {}, finds = {}, searches = {}, offline = false } = await chrome.storage.local.get(["watches", "paused", "finds", "searches", "offline"]);
   const pages = Object.values(watches);
   const items = toItems(pages).map((item) => ({
     ...item, maybe: finds[item.key]?.maybe.length ?? 0, type: tabOf(item) === "products" ? itemType(item) : null,
   }));
-  Object.assign(state, { pages, paused, finds, items });
+  Object.assign(state, { pages, paused, finds, items, offline });
+  $("offline").checked = offline;
+  $("offline-banner").hidden = !offline;
   search.update(searches, pages);
   showItems();
   drawShops();

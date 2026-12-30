@@ -5,6 +5,7 @@ import { USED_SITES } from "../lib/secondhand/sites.js";
 import { usedSearch } from "../lib/secondhand/wanted.js";
 import { load, remember, remembered } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { isOffline } from "../lib/web/online.js";
 import { askSite } from "./ask-site.js";
 
 const KEPT = 180 * MINUTE;
@@ -19,6 +20,7 @@ export async function secondHand({ id }) {
   const key = "used:" + JSON.stringify(wanted);
   const kept = await remembered(key);
   if (kept) return kept;
+  if (isOffline()) return null;
   const paused = await load("paused", {});
   const answers = await Promise.all(USED_SITES.map(({ domain, url, read }) => askSite(domain, url(wanted.query), paused, "used", (html) => ({ ads: read(html) }))));
   const found = {

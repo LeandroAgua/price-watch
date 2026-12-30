@@ -5,6 +5,7 @@ import { isPaused, PAUSE } from "../lib/pauses.js";
 import { siteFor } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
 import { readUrl } from "../lib/web/fetcher.js";
+import { isOffline } from "../lib/web/online.js";
 import { addAlerts, sendPending } from "./alerts.js";
 import { askFlight } from "./flights.js";
 import { exclusive } from "./store.js";
@@ -55,6 +56,7 @@ export async function checkWatch(id, asked = false) {
   try {
     reading = await readAgain(saved);
   } catch (e) {
+    if (isOffline()) throw e; // you turned it off meanwhile: the site did not fail
     error = e;
   }
   await exclusive(async () => {

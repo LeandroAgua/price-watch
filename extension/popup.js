@@ -9,6 +9,7 @@ import { removable, watchCard } from "./ui/card.js";
 import { $, el, showText } from "./ui/dom.js";
 import { trackForm } from "./ui/follow.js";
 import { levelTag } from "./ui/tags.js";
+import { listenOffline, showOffline } from "./ui/offline.js";
 import { removeItems } from "./ui/undo.js";
 
 // What opens when you click the icon: the page you are on, or what moved the most.
@@ -35,6 +36,8 @@ function addToCount(n) {
 }
 addToCount(0);
 call("seen").catch(() => {});
+await showOffline();
+listenOffline(() => location.reload()); // the page you are on can be read now, or no longer
 
 function moveRow(move) {
   const { level, title, reached, watchId, from, ratio } = move;

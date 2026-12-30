@@ -12,6 +12,7 @@ export const state = {
   items: [], // everything you follow: an item can be in several shops
   pages: [], // every page we follow
   finds: {}, // the search for the same product in other shops
+  offline: false, // you turned everything off for now
   paused: {}, // the sites that refused us
 };
 

@@ -5,6 +5,7 @@ import { isPaused } from "../lib/pauses.js";
 import { isActiveHour, PAUSE_BETWEEN_REQUESTS_MS, siteFor } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
 import { MINUTE, sleep } from "../lib/time.js";
+import { isOffline } from "../lib/web/online.js";
 import { sendPending } from "./alerts.js";
 import { checksLeft, loadChecksLeft, runChecks } from "./check-many.js";
 import { checkWatch } from "./checks.js";
@@ -26,7 +27,7 @@ async function checkDue(deadline) {
     .filter((w) => (w.nextCheck <= Date.now() || isOldFlight(w)) && canCheck(w) && isActiveHour(siteFor(w.url), new Date()))
     .sort((a, b) => a.nextCheck - b.nextCheck);
   for (const watch of due) {
-    if (Date.now() > deadline || checksLeft()) break;
+    if (Date.now() > deadline || checksLeft() || isOffline()) break;
     if (isPaused(await load("paused", {}), watch.url)) continue;
     await checkWatch(watch.id).catch(() => {}); // the error is saved on the watch
     await sleep(PAUSE_BETWEEN_REQUESTS_MS);
@@ -49,7 +50,7 @@ async function runDue() {
 }
 
 /** What you asked for comes first. */
-export const tick = async () => ((await loadChecksLeft()) ? runChecks() : runDue());
+export const tick = async () => !isOffline() && ((await loadChecksLeft()) ? runChecks() : runDue());
 
 const isBefore = (version, other) => !!version && version.localeCompare(other, "en", { numeric: true }) < 0;
 
@@ -60,9 +61,13 @@ export const upgrade = ({ previousVersion } = {}) =>
     const watches = withoutSearches(stored.watches ?? {});
     // Homes and cars from before version 1.25 have no photo, so they are read again soon.
     for (const watch of Object.values(watches)) if (!watch.photo && ["homes", "cars"].includes(tabOf(watch))) watch.nextCheck = 0;
+    const isGame = ({ offers }) => kindOf(bestPage(offers)) === "games";
+    if (isBefore(previousVersion, "1.37.0")) { // the first where every game shop gives its picture
+      for (const item of toItems(Object.values(watches)).filter(isGame)) for (const { id, photo } of item.offers) if (!photo) watches[id].nextCheck = 0;
+    }
     const finds = stored.finds ?? {};
     if (isBefore(previousVersion, "1.36.0")) { // the first with Steam and GOG, so games are looked for again
-      for (const { key, offers } of toItems(Object.values(watches))) if (finds[key] && kindOf(bestPage(offers)) === "games") finds[key].at = 0;
+      for (const item of toItems(Object.values(watches))) if (finds[item.key] && isGame(item)) finds[item.key].at = 0;
     }
     await save({ watches, finds });
     await chrome.storage.local.remove(Object.keys(stored).filter((key) => key.startsWith("items:")));

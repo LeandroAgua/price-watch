@@ -104,7 +104,7 @@ export function readPage(site, html, url) {
   if (site.group === "homes" || (site.homes && isHome(html, url))) reading.home = true;
   else if (site.group) delete reading.home;
   if (site.asTold && isCar(html)) reading.car = true;
-  const photo = (!site.group || reading.home || reading.car || site.group === "cars") && photoOf(html);
+  const photo = (!site.group || reading.home || reading.car || ["cars", "games"].includes(site.group)) && photoOf(html);
   if (photo) reading.photo = photo;
   if (reading.home) reading.title = homeTitle(site, extra ? reading.title : title);
   if (site.group === "games") reading.title = reading.title.replace(/^(comprar|reservar|buy) /i, "");

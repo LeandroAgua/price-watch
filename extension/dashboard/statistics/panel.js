@@ -98,11 +98,10 @@ async function paint() {
   const month = lastDays(DAYS_KEPT, now);
   // Only what is shown is read: the rest can be big.
   const [saved, session] = await Promise.all([
-    chrome.storage.local.get(["watches", "paused", ...month]),
+    chrome.storage.local.get(["watches", "paused", "offline", ...month]),
     chrome.storage.session.get(["asking", "checks"]),
   ]);
   if (!isOpen) return;
-  const { paused = {} } = saved;
   const watches = Object.values(saved.watches ?? {});
   const keys = month.slice(-period());
   const days = keys.map((key) => saved[key] ?? newDay());
@@ -111,7 +110,7 @@ async function paint() {
   const place = el("section", { className: "stack tight" }, stored ?? el("h2", { textContent: t("statsStorage", { size: "…" }) }));
 
   redraw(root,
-    part("panel stack tight", () => [el("h2", { textContent: t("statsNow") }), ...nowBlock(watches, paused, session)]),
+    part("panel stack tight", () => [el("h2", { textContent: t("statsNow") }), ...nowBlock(saved, session)]),
     periodButtons(),
     part("tiles", () => tiles(all, watches, since)),
     ...(all.n ? [

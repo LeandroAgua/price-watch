@@ -28,3 +28,25 @@ export function photoBox(photos, kind, url) {
   if (url && left.length > 1) box.append(...controls);
   return box;
 }
+
+const working = new Set(); // the pictures that showed, so drawing the item again does not make it jump
+
+/** The picture of a product: the first that loads from any of its shops. Until then, or if none does, it takes no space. */
+export function productPhoto(photos, url) {
+  const link = el("a", { href: url, target: "_blank", rel: "noreferrer", tabIndex: -1, "aria-hidden": "true" });
+  const box = el("span", { className: "photo products", hidden: true }, link);
+  const known = photos.find((src) => working.has(src));
+  for (const src of known ? [known] : new Set(photos)) {
+    const image = el("img", { alt: "", referrerPolicy: "no-referrer", draggable: false });
+    const show = () => {
+      if (link.firstChild) return;
+      working.add(src);
+      link.append(image);
+      box.hidden = false;
+    };
+    image.onload = show;
+    image.src = src;
+    if (known) show();
+  }
+  return box;
+}

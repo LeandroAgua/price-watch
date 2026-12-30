@@ -83,6 +83,7 @@ test("the shop's own words are taken out of the name", () => {
 test("Steam and Kobo keep the price in their own data", () => {
   const steam = (data) => JSON.stringify({ 1: { success: true, data } });
   assert.deepEqual(readSteam(steam({ name: "ELDEN RING", price_overview: { currency: "EUR", final: 3899 } })), { title: "ELDEN RING", price: 38.99, currency: "EUR", available: true });
+  assert.equal(readSteam(steam({ name: "X", header_image: "https://s.com/header.jpg", price_overview: { currency: "EUR", final: 100 } })).photo, "https://s.com/header.jpg");
   for (const text of [steam({ name: "Dota 2", is_free: true }), JSON.stringify({ 1: { success: false } }), "<html>", "null"]) assert.throws(() => readSteam(text), ReadError);
   assert.match(siteFor("https://store.steampowered.com/app/1/").source("https://store.steampowered.com/app/1245620/ELDEN_RING/"), /appids=1245620&cc=pt/);
   const kobo = `<meta property="og:title" content="O Jantar eBook por Freida McFadden - EPUB"/>productPriceDetail\\":{\\"vipPrice\\":{\\"currency\\":\\"EUR\\",\\"price\\":12.99},\\"ourPrice\\":{\\"currency\\":\\"EUR\\",\\"price\\":13.99}} \\"isbn\\":\\"9789895708895\\"`;
@@ -177,7 +178,8 @@ test("photos are shown from the sites that allow it, at the size of a card", () 
   const page = (url, html = "") => readPage(siteFor(url), `<meta property="og:image" content="https://x.pt/a.jpg?a=1&amp;b=2">` + ld({ "@type": "Product", name: "X", offers: { price: 900 } }) + html, url);
   assert.equal(page("https://www.custojusto.pt/lisboa/imobiliario/apartamentos/x-45172039").photo, "https://x.pt/a.jpg?a=1&b=2");
   assert.equal(page("https://www.olx.pt/d/anuncio/x-ID1.html").photo, "https://x.pt/a.jpg?a=1&b=2");
-  assert.equal(page("https://www.worten.pt/produtos/x-1").photo, undefined); // products have none
+  assert.equal(page("https://www.worten.pt/produtos/x-1").photo, undefined); // products have none, except games
+  assert.equal(page("https://www.gog.com/en/game/x").photo, "https://x.pt/a.jpg?a=1&b=2");
 
   const uncle = "https://www.autouncle.pt/pt/d/1-usado-x";
   const banner = `<meta property="og:image" content="https://autouncle-rating-banners.s3.amazonaws.com/1.jpg">`;

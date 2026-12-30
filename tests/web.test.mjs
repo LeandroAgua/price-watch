@@ -5,7 +5,10 @@ import { count, newDay, ranked, total } from "../extension/lib/stats.js";
 import { addresses } from "../extension/lib/web/catalog.js";
 import { readUrl } from "../extension/lib/web/fetcher.js";
 import { listenToRequests, startRequest } from "../extension/lib/web/meter.js";
+import { checkOnline, isOffline, setOffline } from "../extension/lib/web/online.js";
 import { isAllowed, parseRobots } from "../extension/lib/web/robots.js";
+import { testKey } from "../extension/lib/flights/service.js";
+import { sendWhatsApp } from "../extension/lib/whatsapp.js";
 import { page, at } from "./helpers.mjs";
 
 test("robots rules: wildcard group, wildcards, anchors, longest match", () => {
@@ -16,6 +19,20 @@ test("robots rules: wildcard group, wildcards, anchors, longest match", () => {
   assert.equal(ok("/tv?page=2"), false);
   assert.equal(ok("/x/ok"), true);
   assert.equal(ok("/x/ok/no"), false);
+});
+
+test("in offline mode nothing is asked to the internet", async (t) => {
+  const fetched = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+  const asked = () => [readUrl("https://www.worten.pt/a"), sendWhatsApp({ phone: "912345678", apikey: "123456" }, "x"), testKey("k")];
+  t.after(() => setOffline(false));
+  setOffline(true);
+  for (const one of asked()) await assert.rejects(one, { key: "errOffline" });
+  assert.equal(fetched.mock.callCount(), 0);
+  assert.throws(checkOnline, { key: "errOffline" });
+  setOffline(false);
+  assert.equal(isOffline(), false);
+  await Promise.allSettled(asked());
+  assert.ok(fetched.mock.callCount() >= 3);
 });
 
 test("a refused page raises BlockedError", async (t) => {

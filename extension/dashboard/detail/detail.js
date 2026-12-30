@@ -11,7 +11,7 @@ import { act, call } from "../../ui/call.js";
 import { needsYou, stateOf } from "../../ui/card.js";
 import { $, cross, el, findKey, focusedKey, link, note, showText } from "../../ui/dom.js";
 import { dateFinder, flightOptions } from "../../ui/flights.js";
-import { photoBox } from "../../ui/photo.js";
+import { photoBox, productPhoto } from "../../ui/photo.js";
 import { checked, levelTag } from "../../ui/tags.js";
 import { allowedUrl } from "../add.js";
 import { searchFlight } from "../flights.js";
@@ -158,7 +158,7 @@ export async function openDetail(id) {
   const draw = () => dialog.replaceChildren(
     header(item, output),
     el("div", { className: "dialog-body stack", tabIndex: -1, autofocus: true }, // so the keyboard scrolls it
-      item.photo && photoBox([item.photo], tabOf(item), item.url),
+      item.photo && (tabOf(item) === "products" ? productPhoto(item.offers.map((o) => o.photo).filter(Boolean), item.url) : photoBox([item.photo], tabOf(item), item.url)),
       needsYou(item, now) && el("p", { className: now.kind ?? "muted", textContent: now.text }),
       history,
       ...shops,
