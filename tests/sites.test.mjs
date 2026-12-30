@@ -9,7 +9,7 @@ import { compare } from "../extension/lib/match/compare.js";
 import { plays } from "../extension/lib/match/games.js";
 import { kindOf } from "../extension/lib/match/kinds.js";
 import refused from "../extension/lib/shops/refused.js";
-import { cleanUrl, GROUPS, intervalFor, INTERVALS, isActiveHour, pastedUrl, siteFor, SITES } from "../extension/lib/sites.js";
+import { cleanUrl, GROUPS, isActiveHour, pastedUrl, siteFor, SITES } from "../extension/lib/sites.js";
 import { readUrl } from "../extension/lib/web/fetcher.js";
 import { product, page } from "./helpers.mjs";
 
@@ -71,14 +71,6 @@ test("sites and urls", () => {
   assert.equal(isActiveHour(stand, new Date(2026, 0, 1, 7)), false);
   assert.equal(isActiveHour(stand, new Date(2026, 0, 1, 8)), true);
   assert.equal(isActiveHour(stand, new Date(2026, 0, 1, 23)), false);
-});
-
-test("how often: one choice for every site, or what suits each", () => {
-  const [shop, cars] = ["https://www.worten.pt/", "https://www.standvirtual.com/"].map(siteFor);
-  assert.deepEqual([intervalFor(shop, {}), intervalFor(cars, {})], [720, 60]);
-  assert.deepEqual([intervalFor(shop, { interval: 180 }), intervalFor(cars, { interval: 180 })], [180, 180]);
-  assert.equal(intervalFor(shop, { intervals: { "worten.pt": 30 } }), 720); // the old setting, one per site
-  assert(Math.min(...INTERVALS) >= 30);
 });
 
 test("car sites take the address of one ad, not of a search", async (t) => {

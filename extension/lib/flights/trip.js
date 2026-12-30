@@ -39,5 +39,9 @@ export function flightTitle({ from, to, departure, back }) {
   return `${placeName(from)} ${back ? "⇄" : "→"} ${placeName(to)} · ${dates}`;
 }
 
+const DAYS_SOON = 21;
+/** Fares are fairly flat until about three weeks before the flight, and then move fast. */
+export const isSoon = (watch, now = Date.now()) => watch.kind === "flight" && watch.flight.departure <= isoDay(new Date(now + DAYS_SOON * DAY));
+
 /** After the day of departure there is nothing left to check. */
 export const isOver = (watch, now = Date.now()) => watch.kind === "flight" && watch.flight.departure < isoDay(new Date(now));

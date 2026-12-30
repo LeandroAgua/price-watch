@@ -30,12 +30,12 @@ async function noteReading(watches, watch, reading) {
   return events;
 }
 
-async function noteFailure(watch, error, asked) {
+async function noteFailure(watches, watch, error, asked) {
   const { url } = watch;
   const site = siteFor(url);
   watch.error = storeError(error);
   watch.failures = asked ? Math.max(watch.failures ?? 0, 1) : (watch.failures ?? 0) + 1;
-  watch.nextCheck = nextCheckOf(watch, await load("settings", {}));
+  watch.nextCheck = nextCheckOf(watches, watch, await load("settings", {}));
   if (error instanceof BlockedError) {
     const paused = await load("paused", {});
     const isKnown = isPaused(paused, url);
@@ -63,7 +63,7 @@ export async function checkWatch(id, asked = false) {
     const watches = await load("watches", {});
     const watch = watches[id];
     if (!watch) return; // deleted while we were reading
-    const events = reading ? await noteReading(watches, watch, reading) : await noteFailure(watch, error, asked);
+    const events = reading ? await noteReading(watches, watch, reading) : await noteFailure(watches, watch, error, asked);
     await save({ watches });
     await addAlerts(events);
   });

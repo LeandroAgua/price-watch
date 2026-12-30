@@ -6,7 +6,7 @@ import { renderFlights } from "./flights.js";
 import { drawStations, fillFuelForm } from "./fuel.js";
 import { openSection, showItems, showPage } from "./open.js";
 import * as search from "./search/panel.js";
-import { renderInterval } from "./settings/settings.js";
+import { renderPaces } from "./settings/paces.js";
 import { renderWhatsApp } from "./settings/whatsapp.js";
 import { drawShops } from "./shops.js";
 import { sectionId, state } from "./state.js";
@@ -38,7 +38,7 @@ export async function renderAll() {
   $("search-shops").placeholder = t("searchShops");
   $("search-shops").setAttribute("aria-label", t("searchShops"));
   fillFuelForm();
-  await Promise.all([renderItems(), renderWhatsApp(), renderFlights(), renderInterval()]);
+  await Promise.all([renderItems().then(renderPaces), renderWhatsApp(), renderFlights()]);
   const covering = state.page;
   openSection(sectionId());
   if (covering) showPage(covering);

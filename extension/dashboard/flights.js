@@ -4,7 +4,7 @@ import { isOver, lastDay } from "../lib/flights/trip.js";
 import { peopleText, timeText } from "../lib/flights/words.js";
 import { intervalText, numberText } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
-import { FLIGHTS, intervalFor, INTERVALS } from "../lib/sites.js";
+import { everyFor, minutesFor } from "../lib/paces.js";
 import { isoDay } from "../lib/time.js";
 import { act, call } from "../ui/call.js";
 import { $, cross, el, option, showText } from "../ui/dom.js";
@@ -13,7 +13,7 @@ import { trackForm } from "../ui/follow.js";
 import { openDetail } from "./detail/detail.js";
 import { openSettings } from "./settings/settings.js";
 
-// The form for flights, the prices you asked for, and how often to check them.
+// The form for flights, and the free checks you have left.
 
 const MOST_PEOPLE = 9;
 const PLACES = ["flight-from", "flight-to"];
@@ -42,14 +42,13 @@ export async function renderFlights() {
   $("flight").hidden = $("flight-settings").hidden = !connected;
   fillForm();
 
-  const every = intervalFor(FLIGHTS, settings);
-  const n = Object.values(watches).filter((w) => w.kind === "flight" && !isOver(w)).length;
-  const time = timeText(daysLeft(n, every, used));
+  const [every, soon] = ["flights", "flightsSoon"].map((type) => everyFor(type, settings));
+  const paces = Object.values(watches).filter((w) => w.kind === "flight" && !isOver(w)).map((w) => minutesFor(w, settings));
+  const n = paces.length;
+  const time = timeText(daysLeft(n ? paces : [every], used));
   const left = used >= FREE_CHECKS ? t("flightNoneLeft") : t(n > 1 ? "flightLasts" : "flightLastsOne", { n, time });
   // The free checks are only worth a sentence here when few are left. The settings always show them.
-  $("flight-pace").textContent = [intervalText(every), used >= FREE_CHECKS * 0.9 && left].filter(Boolean).join(" · ");
-  $("flight-interval").replaceChildren(...INTERVALS.map((m) => option(m, intervalText(m))));
-  $("flight-interval").value = every;
+  $("flight-pace").textContent = [intervalText(every), soon !== every && t("flightSoonPace", { every: intervalText(soon).toLowerCase() }), used >= FREE_CHECKS * 0.9 && left].filter(Boolean).join(" · ");
   $("flight-left").textContent = `${t("flightUsed", { n: used, total: numberText(FREE_CHECKS) })} ${left}`;
 }
 
@@ -62,11 +61,7 @@ $("flight-setup").onsubmit = (event) => {
     $("flight-from").focus();
   }, t("flightConnected"));
 };
-$("flight-change").onclick = () => openSettings("flight-settings");
-$("flight-interval").onchange = () => act($("flight-interval"), $("flight-status"), async () => {
-  await call("saveInterval", { minutes: Number($("flight-interval").value), flights: true });
-  await renderFlights();
-}, t("saved"));
+$("flight-change").onclick = () => openSettings("paces");
 $("flight-disconnect").onclick = () => act($("flight-disconnect"), $("flight-status"), async () => {
   await call("disconnectFlights");
   await renderFlights();

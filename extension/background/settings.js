@@ -2,14 +2,13 @@ import { addBackup, addSearches, readBackup } from "../lib/backup.js";
 import { AppError } from "../lib/errors.js";
 import { LANGUAGES, setLanguage, t } from "../lib/i18n.js";
 import { toItems } from "../lib/items.js";
-import { INTERVALS } from "../lib/sites.js";
+import { cleanPaces, everyFor } from "../lib/paces.js";
 import { load, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
 import { setOffline } from "../lib/web/online.js";
 import { cleanKey, cleanPhone, sendWhatsApp } from "../lib/whatsapp.js";
 import { showUnseen } from "./alerts.js";
 import { stopAllChecks } from "./check-many.js";
-import { SEARCH_EVERY } from "./searches.js";
 import { change, exclusive } from "./store.js";
 import { nextCheckOf } from "./watches.js";
 
@@ -48,18 +47,21 @@ export async function saveOffline({ on }) {
   await showUnseen();
 }
 
-/** The same for every site. Without `minutes`, each site goes back to its own. Flights are apart, because their checks run out. */
-export const saveInterval = ({ minutes, flights = false }) =>
+/** What was checked keeps its time, so a new choice counts from the last check. */
+const savePaces = (edit) =>
   exclusive(async () => {
-    if (minutes != null && !INTERVALS.includes(minutes)) return;
-    const { intervals, ...settings } = await load("settings", {}); // `intervals`, one per site, is from before version 1.14
-    settings[flights ? "flightInterval" : "interval"] = minutes ?? undefined;
-    const watches = await load("watches", {});
-    for (const watch of Object.values(watches).filter((w) => !!w.flight === flights)) watch.nextCheck = nextCheckOf(watch, settings, watch.lastChecked ?? Date.now());
-    const searches = await load("searches", {});
-    if (!flights) for (const search of Object.values(searches)) search.nextCheck = (search.lastChecked ?? Date.now()) + (minutes ?? SEARCH_EVERY) * MINUTE;
+    const settings = cleanPaces(edit(await load("settings", {})));
+    const [watches, searches] = [await load("watches", {}), await load("searches", {})];
+    for (const watch of Object.values(watches)) watch.nextCheck = nextCheckOf(watches, watch, settings, watch.lastChecked ?? Date.now());
+    for (const search of Object.values(searches)) search.nextCheck = (search.lastChecked ?? Date.now()) + everyFor("searches", settings) * MINUTE;
     await save({ settings, watches, searches });
   });
+
+/** Your choice for one pace (see lib/paces.js): `every`, in minutes, or `period`, in days. */
+export const savePace = ({ pace, every, period }) =>
+  savePaces((settings) => ({ ...settings, every: { ...settings.every, ...(every != null && { [pace]: every }) }, period: { ...settings.period, ...(period != null && { [pace]: period }) } }));
+/** Every type goes back to what we suggest. */
+export const resetPaces = () => savePaces(({ every, period, ...settings }) => settings);
 
 /** Adds what a saved copy has. Nothing you follow here is lost. Says how many items and searches were added. */
 export const restoreBackup = ({ text }) =>

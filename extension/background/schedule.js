@@ -1,6 +1,7 @@
 import { FARE_VERSION } from "../lib/flights/service.js";
 import { bestPage, canCheck, tabOf, toItems, withoutSearches } from "../lib/items.js";
 import { kindOf } from "../lib/match/kinds.js";
+import { cleanPaces } from "../lib/paces.js";
 import { isPaused } from "../lib/pauses.js";
 import { isActiveHour, PAUSE_BETWEEN_REQUESTS_MS, siteFor } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
@@ -72,6 +73,8 @@ export const upgrade = ({ previousVersion } = {}) =>
     if (isBefore(previousVersion, "1.36.0")) { // the first with Steam and GOG, so games are looked for again
       for (const item of toItems(Object.values(watches))) if (finds[item.key] && isGame(item)) finds[item.key].at = 0;
     }
-    await save({ watches, finds });
+    // Before version 1.40 the lowest price was kept apart, and there was one pace for everything.
+    for (const watch of Object.values(watches)) delete watch.low;
+    await save({ watches, finds, settings: cleanPaces(stored.settings ?? {}) });
     await chrome.storage.local.remove(Object.keys(stored).filter((key) => key.startsWith("items:")));
   });

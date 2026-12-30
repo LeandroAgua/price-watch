@@ -19,7 +19,7 @@
 // Sites that refuse automatic checks are in refused.js.
 // `keepQuery` and `dropQuery` say what matters after the "?" of an address.
 
-export const GENERIC = { reader: "jsonld", intervalMinutes: 720 };
+export const GENERIC = { reader: "jsonld" };
 // What a shop with a bit of everything sells, besides what is named.
 export const EVERYDAY = ["tech", "home", "beauty", "pets", "toys"];
 

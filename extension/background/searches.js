@@ -1,5 +1,6 @@
 import { errorText } from "../lib/errors.js";
 import { t } from "../lib/i18n.js";
+import { everyFor } from "../lib/paces.js";
 import { adId, mergeAds } from "../lib/search/ads.js";
 import { cleanFilters, searchKey } from "../lib/search/filters.js";
 import { news } from "../lib/search/news.js";
@@ -16,7 +17,6 @@ import { change, exclusive } from "./store.js";
 // Searches for homes and cars. A saved one keeps `seen`, the ads it knows and their
 // prices, and `news`, what turned up since you last opened it.
 
-export const SEARCH_EVERY = 180; // minutes, unless you chose another time
 const SEARCH_TTL = 10 * MINUTE;
 const NEWS_LIMIT = 100;
 const ADS_IN_ALERT = 5;
@@ -52,7 +52,7 @@ async function noteSearch(search, { ads, sites }) {
   const now = Date.now();
   if (read.length) Object.assign(search, known, { lastChecked: now, error: null });
   else search.error = sites.find((s) => s.error)?.error ?? null;
-  search.nextCheck = now + ((await load("settings", {})).interval ?? SEARCH_EVERY) * MINUTE;
+  search.nextCheck = now + everyFor("searches", await load("settings", {})) * MINUTE;
   const ids = [...fresh, ...cheaper].map((ad) => adId(ad.url));
   search.news = [...new Set([...ids, ...(search.news ?? [])])].slice(0, NEWS_LIMIT);
   return ids.length ? [newsAlert(search, fresh, cheaper)] : [];

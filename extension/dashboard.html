@@ -36,12 +36,16 @@
         <h2 data-t="general"></h2>
         <div class="panel settings">
           <label class="setting"><span class="grow" data-t="language"></span><select id="language"><option value="pt" lang="pt">Português</option><option value="en" lang="en">English</option></select></label>
-          <div class="setting">
-            <div class="grow"><label for="interval" data-t="howOften"></label><p class="small muted" data-t="onlyWhileOpen"></p></div>
-            <select id="interval"></select>
-            <p id="interval-status" class="small" role="status" hidden></p>
-          </div>
           <label class="setting"><span class="grow"><span data-t="offlineMode"></span><span class="small muted" data-t="offlineAbout"></span></span><input type="checkbox" role="switch" class="switch" id="offline"></label>
+        </div>
+      </section>
+
+      <section class="stack tight" id="paces">
+        <h2 data-t="pacesTitle"></h2>
+        <p class="small muted"><span data-t="pacesAbout"></span> <span data-t="onlyWhileOpen"></span></p>
+        <div class="panel settings">
+          <div id="pace-rows"></div>
+          <div class="row" id="pace-end"><button type="button" id="pace-reset" data-t="pacesReset" hidden></button><p id="pace-status" class="small" role="status" hidden></p></div>
         </div>
       </section>
 
@@ -75,11 +79,10 @@
         <h2 data-t="typeFlights"></h2>
         <div class="panel settings">
           <div class="setting">
-            <div class="grow"><label for="flight-interval" data-t="howOften"></label><p class="small muted" id="flight-left"></p></div>
-            <select id="flight-interval"></select>
+            <div class="grow"><p data-t="flightKey"></p><p class="small muted" id="flight-left"></p></div>
+            <button type="button" id="flight-disconnect" data-t="disconnect"></button>
             <p id="flight-status" class="small" role="status" hidden></p>
           </div>
-          <div class="setting"><span class="grow" data-t="flightKey"></span><button type="button" id="flight-disconnect" data-t="disconnect"></button></div>
         </div>
       </section>
 

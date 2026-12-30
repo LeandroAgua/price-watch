@@ -30,18 +30,16 @@ export const SITES = [
   ...tech, ...beauty, ...home, ...sport, ...others, ...resale,
 ];
 
-// Flights have no page of their own to read: see flights/. Every check counts, so they are checked less often.
-export const FLIGHTS = { domain: "ignav.com", name: "Ignav", home: "https://ignav.com/", group: "flights", intervalMinutes: 360 };
+// Flights have no page of their own to read: see flights/.
+export const FLIGHTS = { domain: "ignav.com", name: "Ignav", home: "https://ignav.com/", group: "flights" };
 const FLIGHT_SEARCH = /^https:\/\/www\.google\.[a-z.]+\/travel\/flights/;
 
 // Stations have no page either: what we read is the official list. See fuel/.
 export const FUEL = {
   domain: "precoscombustiveis.dgeg.gov.pt", name: "DGEG", home: "https://precoscombustiveis.dgeg.gov.pt/", group: "fuel",
-  reader: "fuel", intervalMinutes: 360, source: stationSource,
+  reader: "fuel", source: stationSource,
 };
 
-/** How often you can ask for, in minutes. */
-export const INTERVALS = [30, 60, 180, 360, 720, 1440];
 export const PAUSE_BETWEEN_REQUESTS_MS = 5000;
 
 const TRACKING = /^(utm_.*|gclid|gbraid|wbraid|fbclid|msclkid|gad.*)$/i;
@@ -80,9 +78,6 @@ export function cleanUrl(raw) {
   }
   return url.href;
 }
-
-/** Your choice, which is one for every site, or what suits this one. Flights have their own. */
-export const intervalFor = (site, settings) => settings?.[site === FLIGHTS ? "flightInterval" : "interval"] ?? site.intervalMinutes;
 
 export function isActiveHour(site, date) {
   if (!site.activeHours) return true;
