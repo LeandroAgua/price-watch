@@ -4,6 +4,7 @@ import { load } from "../lib/storage.js";
 import { call } from "../ui/call.js";
 import { $ } from "../ui/dom.js";
 import { keepCheckedTrue } from "../ui/tags.js";
+import { isOutdated, startNewVersion } from "../ui/version.js";
 import "./add.js";
 import { renderAlerts } from "./alerts.js";
 import { loadChecks, noteChecks } from "./checks.js";
@@ -37,6 +38,8 @@ await loadChecks();
 await renderAll();
 if (PAGES.includes(first)) showPage(first);
 keepCheckedTrue();
+isOutdated().then((old) => ($("new-version").hidden = !old));
+$("start-new").onclick = startNewVersion;
 
 let later;
 chrome.storage.onChanged.addListener((changes) => {

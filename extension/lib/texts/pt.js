@@ -480,4 +480,10 @@ export default {
   emptyType: "Ainda sem artigos.",
   showFewer: "Mostrar menos",
   general: "Geral",
+  lookThere: "Procurar na {site}",
+  lookThereHow: "abre lá a página do produto e o preço aparece aqui",
+  newVersion: "Há uma versão nova do PriceWatch pronta.",
+  startNew: "Atualizar",
+  errOutdated: "O PriceWatch tem de ser atualizado. Recarrega esta página e carrega em “Atualizar”.",
+  fuelAll: "Todos os combustíveis",
 };

@@ -1,5 +1,5 @@
 import { AppError, BlockedError } from "../lib/errors.js";
-import { fuelOf, listSource, readStations, stationsIn } from "../lib/fuel/stations.js";
+import { ALL_FUELS, fuelOf, listSource, readStations, stationsIn } from "../lib/fuel/stations.js";
 import { isPaused } from "../lib/pauses.js";
 import { isIsland, placeOf } from "../lib/search/places.js";
 import { FUEL } from "../lib/sites.js";
@@ -27,10 +27,10 @@ async function askStations(url, fuel) {
   }
 }
 
-/** The stations of a place that sell a fuel, the cheapest first. */
+/** The prices of a fuel, or of all, in the stations of a place. The cheapest first. */
 export async function stations({ fuel, place }) {
   const where = placeOf(place);
-  if (!fuelOf(fuel) || !where) throw new AppError("errPlaceName");
+  if ((fuel !== ALL_FUELS && !fuelOf(fuel)) || !where) throw new AppError("errPlaceName");
   if (isIsland(where.district)) throw new AppError("errFuelIslands");
   return stationsIn(await askStations(listSource(fuel, place), fuel), place);
 }

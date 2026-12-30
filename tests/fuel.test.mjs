@@ -3,7 +3,7 @@ import test from "node:test";
 import { addBackup, makeBackup, readBackup } from "../extension/lib/backup.js";
 import { applyProduct, highlights, priceLevel } from "../extension/lib/engine.js";
 import { priceText } from "../extension/lib/format.js";
-import { FUELS, listSource, readStation, readStations, stationIn, stationsIn } from "../extension/lib/fuel/stations.js";
+import { ALL_FUELS, byStation, FUELS, listSource, readStation, readStations, stationIn, stationsIn } from "../extension/lib/fuel/stations.js";
 import { setLanguage } from "../extension/lib/i18n.js";
 import { tabOf } from "../extension/lib/items.js";
 import { cleanUrl, FUEL, siteFor } from "../extension/lib/sites.js";
@@ -26,6 +26,19 @@ test("stations come the cheapest first, only those of the town you chose", () =>
   assert.equal(stationsIn(all, "lisboa").length, 3);
   assert.match(listSource(3201, "lisboa/loures"), /idsTiposComb=3201&.*idDistrito=11&/);
   assert.match(listSource(2101, "viseu"), /idDistrito=18&/);
+});
+
+test("with every fuel, each station is there once with all its prices", () => {
+  const sells = (id, name, price, fuel) => ({ ...row(id, name, "", price), Combustivel: fuel });
+  const text = answer([
+    sells(1, "Only diesel", "1,500 €", "Gasóleo simples"), sells(2, "Dear", "1,800 €", "Gasolina simples 95"), sells(3, "Cheap", "0,900 €", "GPL Auto"),
+    sells(3, "Cheap", "1,700 €", "Gasolina simples 95"), sells(3, "Cheap", "1,600 €", "Gasóleo simples"), sells(3, "Cheap", "1,000 €", "Biodiesel B15"),
+  ]);
+  const found = byStation(stationsIn(readStations(text, ALL_FUELS), "lisboa/loures"));
+  assert.deepEqual(found.map((s) => [s.name, s.prices.map((one) => [stationIn(one.url).fuel.id, one.price])]), [
+    ["Cheap", [[3201, 1.7], [2101, 1.6], [1120, 0.9]]], ["Dear", [[3201, 1.8]]], ["Only diesel", [[2101, 1.5]]],
+  ]);
+  assert.match(listSource(ALL_FUELS, "lisboa"), /idsTiposComb=3201,3205,3400,3405,2101,2105,1120&/);
 });
 
 test("a station and its fuel have one address, which is on the map", () => {

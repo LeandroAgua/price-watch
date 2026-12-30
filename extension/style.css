@@ -160,6 +160,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .section[aria-current] { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-weight: 600; } .section[aria-current] .count { color: inherit; }
 .sidebar .stack { gap: 2px; } .tabs, .types, .types-found { display: grid; gap: 2px; } .types { margin-left: 12px; } .types .section { padding: 5px 10px; font-size: 14px; }
 .sidebar .more { margin-left: 12px; padding: 5px 10px; border: 0; background: none; color: var(--accent); font-size: 13px; } .sidebar .small { padding: 0 10px; } .section .small { padding: 0; }
+.fuels { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 28px; margin-top: 8px; } .fuels .option-price { flex-direction: row; align-items: center; }
 #fuel > label { flex: 1 1 150px; min-width: 0; } #fuel input, #fuel select { width: 100%; min-width: 0; } #fuel > * > select, #fuel > * > input, #fuel-search { min-height: 40px; }
 @media (max-width: 560px) { #fuel-search { flex: 1 0 100%; } }
 .sidebar-end { display: grid; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }

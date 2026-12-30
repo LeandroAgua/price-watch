@@ -9,7 +9,15 @@ import { load } from "./lib/storage.js";
 
 const loadLanguage = async () => setLanguage((await load("settings", {})).language);
 
+/** After you start a new version from the dashboard, which closes with the old one. */
+async function openAgain() {
+  if (!(await load("reopen", false))) return;
+  await chrome.storage.local.remove("reopen");
+  await chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html") });
+}
+
 showUnseen();
+openAgain();
 chrome.runtime.onInstalled.addListener(upgrade);
 chrome.notifications.onClicked.addListener(openAlert);
 
