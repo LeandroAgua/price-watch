@@ -1,5 +1,6 @@
 import { FARE_VERSION } from "../lib/flights/service.js";
-import { canCheck, tabOf, withoutSearches } from "../lib/items.js";
+import { bestPage, canCheck, tabOf, toItems, withoutSearches } from "../lib/items.js";
+import { kindOf } from "../lib/match/kinds.js";
 import { isPaused } from "../lib/pauses.js";
 import { isActiveHour, PAUSE_BETWEEN_REQUESTS_MS, siteFor } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
@@ -50,13 +51,19 @@ async function runDue() {
 /** What you asked for comes first. */
 export const tick = async () => ((await loadChecksLeft()) ? runChecks() : runDue());
 
+const isBefore = (version, other) => !!version && version.localeCompare(other, "en", { numeric: true }) < 0;
+
 /** Brings what an older version saved up to date. */
-export const upgrade = () =>
+export const upgrade = ({ previousVersion } = {}) =>
   exclusive(async () => {
     const stored = await chrome.storage.local.get(null);
     const watches = withoutSearches(stored.watches ?? {});
     // Homes and cars from before version 1.25 have no photo, so they are read again soon.
     for (const watch of Object.values(watches)) if (!watch.photo && ["homes", "cars"].includes(tabOf(watch))) watch.nextCheck = 0;
-    await save({ watches });
+    const finds = stored.finds ?? {};
+    if (isBefore(previousVersion, "1.36.0")) { // the first with Steam and GOG, so games are looked for again
+      for (const { key, offers } of toItems(Object.values(watches))) if (finds[key] && kindOf(bestPage(offers)) === "games") finds[key].at = 0;
+    }
+    await save({ watches, finds });
     await chrome.storage.local.remove(Object.keys(stored).filter((key) => key.startsWith("items:")));
   });

@@ -480,4 +480,10 @@ export default {
   emptyType: "No items yet.",
   showFewer: "Show fewer",
   general: "General",
+  lookThere: "Search on {site}",
+  lookThereHow: "open the product there and its price shows up here",
+  newVersion: "A new version of PriceWatch is ready.",
+  startNew: "Update",
+  errOutdated: "PriceWatch needs an update. Reload this page and click “Update”.",
+  fuelAll: "All fuels",
 };

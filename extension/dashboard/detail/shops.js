@@ -1,7 +1,7 @@
 import { errorText } from "../../lib/errors.js";
 import { kmText, money } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
-import { canBuy, shopsFor } from "../../lib/items.js";
+import { canBuy, shopsFor, shopsToOpen } from "../../lib/items.js";
 import { siteFor } from "../../lib/sites.js";
 import { act, call } from "../../ui/call.js";
 import { cross, el, link } from "../../ui/dom.js";
@@ -86,6 +86,7 @@ export function shopsBlock(item, output) {
   const find = state.finds[key];
   const canFind = shopsFor([offers[0]]).length > 0;
   const text = searchText(item, find, canFind);
+  const toOpen = item.kind === "product" ? shopsToOpen([...offers, ...(find?.maybe ?? [])]) : [];
   const findNow = el("button", {
     type: "button", className: "text", "data-key": "find", textContent: t("findOthers"),
     onclick: () => act(findNow, output, () => call("find", { id: item.id })),
@@ -97,5 +98,6 @@ export function shopsBlock(item, output) {
       shortList("maybe:" + key, find.maybe, (page) => maybeRow(page, item, output), { first: FEW_QUESTIONS, shown, className: "questions" })),
     (text || canFind) && el("div", { className: "row small" },
       text && el("span", { className: "muted", role: "status", textContent: text }),
-      canFind && !find?.left.length && findNow));
+      canFind && !find?.left.length && findNow),
+    ...toOpen.map(({ name, url }) => el("p", { className: "small" }, link(url, t("lookThere", { site: name })), el("span", { className: "muted", textContent: ` · ${t("lookThereHow")}` }))));
 }

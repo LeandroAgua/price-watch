@@ -1,7 +1,9 @@
 import { AppError } from "../errors.js";
 import { siteFor } from "../sites.js";
 import { DAY, sleep } from "../time.js";
-import { readList } from "./fetcher.js";
+import { gameName } from "../match/games.js";
+import { compare } from "../match/compare.js";
+import { getPage, readList } from "./fetcher.js";
 
 // Shops ask robots not to use their search, but publish a list of all their
 // products (a sitemap) for them. We download it once a week and look in our copy.
@@ -37,6 +39,12 @@ async function download(site) {
   }
   if (!found.size) throw new AppError("errNoResults");
   return [...found];
+}
+
+/** The pages with the name of this product, in a shop that lets us use its search. */
+export async function searchIn({ list: { search } }, page) {
+  const text = await getPage(search.source(gameName(page.title)), "find");
+  return search.read(JSON.parse(text)).filter((one) => compare(page, one) !== "different").map((one) => one.url);
 }
 
 /** The addresses of everything a shop sells. */

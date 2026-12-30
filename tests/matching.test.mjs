@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shopsFor } from "../extension/lib/items.js";
+import { shopsFor, shopsToOpen } from "../extension/lib/items.js";
 import { candidates } from "../extension/lib/match/candidates.js";
 import { barcode, codesOf } from "../extension/lib/match/codes.js";
 import { compare } from "../extension/lib/match/compare.js";
+import { gameName } from "../extension/lib/match/games.js";
 import { kindOf } from "../extension/lib/match/kinds.js";
 import { readJsonLd } from "../extension/lib/readers/jsonld.js";
 import { isbnIn } from "../extension/lib/readers/page.js";
+import { siteFor } from "../extension/lib/sites.js";
+import { searchIn } from "../extension/lib/web/catalog.js";
 import { ld, product, page } from "./helpers.mjs";
 
 const jd = (title, more) => page(title, { url: "https://www.jdsports.pt/product/x/1_jdsportspt/", brand: "Nike", ...more });
@@ -105,6 +108,35 @@ test("games: same name, platform and region, or it is another product", () => {
   const xtralife = (path) => page("Elden Ring", { url: `https://www.xtralife.com/producto/${path}/1` }); // only the address says it
   assert.deepEqual(["elden-ring-ps5", "elden-ring-ps4"].map((path) => compare(page("Elden Ring PS5"), xtralife(path))), ["maybe", "different"]);
   assert.ok(shopsFor([{ ...a, kind: "product" }]).includes("eneba.com"));
+});
+
+test("games are looked for in Steam and GOG by name, and in Epic by you", async (t) => {
+  const game = (title, url = "https://www.allkeyshop.com/blog/buy-x/") => [{ ...page(title, { url }), kind: "product" }];
+  const [item] = game("RimWorld");
+  assert.equal(kindOf(item), "games");
+  const shops = shopsFor([item]);
+  assert.ok(["steampowered.com", "gog.com", "eneba.com"].every((domain) => shops.includes(domain)) && !shops.includes("epicgames.com"));
+  const answers = {
+    "store.steampowered.com": { items: [{ type: "app", id: 1, name: "RimWorld - Odyssey" }, { type: "app", id: 294100, name: "RimWorld" }, { type: "sub", id: 3, name: "RimWorld" }] },
+    "catalog.gog.com": { products: [{ title: "RimWorld", storeLink: "https://www.gog.com/en/game/rimworld" }, { title: "RimWorld - Royalty", storeLink: "https://www.gog.com/en/game/r" }] },
+  };
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/robots.txt")) return new Response("");
+    asked.push(new URL(url));
+    return new Response(JSON.stringify(answers[new URL(url).hostname]));
+  });
+  const find = (home) => searchIn(siteFor(home), { ...item, title: "RimWorld (PC) Steam Key GLOBAL" });
+  assert.deepEqual(await find("https://store.steampowered.com/"), ["https://store.steampowered.com/app/294100/"]);
+  assert.deepEqual(await find("https://www.gog.com/"), ["https://www.gog.com/en/game/rimworld"]);
+  assert.deepEqual(asked.map((url) => url.searchParams.get("term") ?? url.searchParams.get("query")), ["RimWorld", "like:RimWorld"]);
+  assert.deepEqual(shopsToOpen([item]).map((s) => [s.name, new URL(s.url).searchParams.get("q")]), [["Epic Games", "RimWorld"]]);
+  assert.deepEqual([...shopsToOpen(game("Elden Ring PS5", "https://www.xtralife.com/x")), ...shopsToOpen(game("RimWorld", "https://store.epicgames.com/p/rimworld")), ...shopsToOpen(game("TV", "https://www.worten.pt/tv"))], []);
+});
+
+test("the name to search for has no shop, platform or key in it", () => {
+  const names = { "The Witcher 3: Wild Hunt - PC (GOG) Europe": "The Witcher 3: Wild Hunt", "EA SPORTS FC™ 26 Steam Key": "EA SPORTS FC 26", "Need for Speed Heat": "Need for Speed Heat", "PC Building Simulator": "PC Building Simulator", "Keystone": "Keystone" };
+  assert.deepEqual(Object.keys(names).map(gameName), Object.values(names));
 });
 
 test("books: the ISBN decides, and without one the name is only a question", () => {

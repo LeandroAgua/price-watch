@@ -1,13 +1,13 @@
 import { ReadError } from "../errors.js";
 import { t } from "../i18n.js";
 import { DISTRICTS, isIsland, placeOf, shortName } from "../search/places.js";
-import { slugify } from "../text.js";
+import { groupBy, slugify } from "../text.js";
 
 // Fuel prices of every station in mainland Portugal, from the energy authority (DGEG).
 // Stations have to tell it each price they change. Its islands are not there.
 
 const API = "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/";
-const MOST_STATIONS = 2000; // more than any district has
+const MOST_PRICES = 5000; // more than any district has, even with every fuel
 
 /** The fuels to choose from: their number and name at DGEG, and the text to show. */
 export const FUELS = [
@@ -19,6 +19,8 @@ export const FUELS = [
   { id: 2105, name: "Gasóleo especial", text: "fuelPremiumDiesel" },
   { id: 1120, name: "GPL Auto", text: "fuelLpg" },
 ];
+/** To see every fuel of each station at once. */
+export const ALL_FUELS = "all";
 export const fuelOf = (id) => FUELS.find((fuel) => fuel.id === Number(id)) ?? null;
 
 // ---------- addresses ----------
@@ -43,9 +45,9 @@ export const stationSource = (url) => `${API}GetDadosPosto?id=${stationIn(url)?.
 /** DGEG numbers the districts of the mainland in the order of the alphabet, as our list has them. */
 const districtNumber = ({ id }) => DISTRICTS.filter((d) => !isIsland(d)).findIndex((d) => d.id === id) + 1;
 
-/** The list of stations that sell a fuel in a district. */
+/** The list of stations that sell a fuel, or any, in a district. */
 export const listSource = (fuel, place) =>
-  `${API}PesquisarPostos?idsTiposComb=${fuel}&idMarca=&idTipoPosto=&idDistrito=${districtNumber(placeOf(place).district)}&idsMunicipios=&qtdPorPagina=${MOST_STATIONS}&pagina=1`;
+  `${API}PesquisarPostos?idsTiposComb=${fuel === ALL_FUELS ? FUELS.map(({ id }) => id).join(",") : fuel}&idMarca=&idTipoPosto=&idDistrito=${districtNumber(placeOf(place).district)}&idsMunicipios=&qtdPorPagina=${MOST_PRICES}&pagina=1`;
 
 // ---------- names ----------
 
@@ -100,12 +102,21 @@ export function readStation(text, url) {
   return { title: `${name} · ${t(wanted.fuel.text)}`, price, currency: "EUR", available: true, fuel: { type: wanted.fuel.id, ...about } };
 }
 
-/** The stations of a district that sell a fuel, the cheapest first. */
+/** The prices of a fuel, or of all, in the stations of a district. The cheapest first. */
 export function readStations(text, fuel) {
+  const typeOf = ({ Combustivel }) => (fuel === ALL_FUELS ? FUELS.find(({ name }) => name === Combustivel)?.id : fuel);
   return answerOf(text)
-    .map((one) => ({ url: stationUrl(one.Id, fuel, one), price: priceIn(one.Preco), ...stationOf(one) }))
+    .map((one) => ({ url: stationUrl(one.Id, typeOf(one), one), price: priceIn(one.Preco), ...stationOf(one) }))
     .filter((one) => one.price && stationIn(one.url))
     .sort((a, b) => a.price - b.price);
+}
+
+/** With every fuel, a station is only once: its `prices` go in the order of FUELS, and the cheapest in the first of them comes first. */
+export function byStation(prices) {
+  const order = ({ url }) => FUELS.indexOf(stationIn(url).fuel);
+  return [...groupBy(prices, ({ url }) => stationIn(url).id).values()]
+    .map((list) => ({ ...list[0], prices: list.sort((a, b) => order(a) - order(b)) }))
+    .sort(({ prices: [a] }, { prices: [b] }) => order(a) - order(b) || a.price - b.price);
 }
 
 /** Those of a town, or all of them when the place is a district. */

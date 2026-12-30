@@ -2,7 +2,9 @@ import { meetsTarget } from "./engine.js";
 import { isOver } from "./flights/trip.js";
 import { codesOf } from "./match/codes.js";
 import { compare } from "./match/compare.js";
+import { gameName, plays } from "./match/games.js";
 import { isOneOff, kindOf } from "./match/kinds.js";
+import { clash } from "./match/words.js";
 import { EVERYDAY } from "./shops/build.js";
 import { siteFor, SITES } from "./sites.js";
 import { groupBy } from "./text.js";
@@ -116,6 +118,15 @@ export function shopsFor(offers) {
   const name = page.brand || page.title;
   const sells = ({ domain, list }) => list?.sells.some((k) => kinds.includes(k)) && !here.has(domain) && (!list.brand || list.brand.test(name));
   return SITES.filter(sells).map((s) => s.domain);
+}
+
+/** The shops that sell this but don't let us look: { name, url }, to open their search yourself. */
+export function shopsToOpen(offers) {
+  const page = bestPage(offers);
+  const here = new Set(offers.map((o) => siteFor(o.url).domain));
+  const runs = kindOf(page) === "games" ? plays(page) : [];
+  return SITES.filter((s) => s.lookThere && s.group === kindOf(page) && !here.has(s.domain) && !clash(runs, [s.plays]))
+    .map(({ name, lookThere }) => ({ name, url: lookThere(gameName(page.title)) }));
 }
 
 /** Car searches from before version 1.9 no longer work. What is left is their address, with a message that says so. */

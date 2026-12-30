@@ -24,6 +24,12 @@ export const gameWords = (text) => {
   return new Set(words.map((w) => ROMAN[w] ?? w));
 };
 
+/** The name to write in the search of a shop: "Elden Ring (PC) Steam Key" is just "Elden Ring". */
+export function gameName(title) {
+  const [name] = title.replace(/[™®]/g, "").split(/[([]|\b(?:pc|steam|gog|epic games|ps ?[345]|playstation|xbox|nintendo|switch|cd ?key|key|standard edition)\b/i);
+  return name.replace(/[\s:–|-]+$/, "").trim() || title;
+}
+
 /** Where this game runs, from its name, its address, or what the shop sells. Nothing when the page does not say. */
 export function plays(page) {
   const found = (text) => PLAYS.filter(([, words]) => words.test(text)).map(([name]) => name);

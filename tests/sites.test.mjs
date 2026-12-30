@@ -21,6 +21,10 @@ test("every listed shop has a link, a description and permission in the manifest
   assert.deepEqual(visited, SITES.filter((s) => s.visitOnly).map((s) => (s.domain === "facebook.com" ? s.home : new URL(s.home).origin + "/") + "*"));
 });
 
+test("an Epic game has one address in every language", () => {
+  for (const start of ["", "pt-BR/", "en-US/", "de/"]) assert.equal(cleanUrl(`https://store.epicgames.com/${start}p/rimworld?lang=en-US`), "https://store.epicgames.com/p/rimworld");
+});
+
 test("an ad keeps the part of its address that says which one it is", () => {
   assert.equal(cleanUrl("https://comprarcasa.pt/imovel/moradia/t3/usado?id=110661&utm_source=x"), "https://comprarcasa.pt/imovel/moradia/t3/usado?id=110661");
   assert.equal(cleanUrl("https://www.santogal.pt/honda/zr-v/3040825/?ref=1"), "https://www.santogal.pt/honda/zr-v/3040825/");

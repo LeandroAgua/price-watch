@@ -23,7 +23,7 @@ A Chrome extension that follows the prices of products, homes, used cars, flight
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
 
-To update, replace the files and click reload on `chrome://extensions`. Removing the extension deletes your price history, so save a copy in the settings first.
+To update, replace the files, open PriceWatch and click **Update**. Removing the extension deletes your price history, so save a copy in the settings first.
 
 ## Optional services
 
@@ -34,7 +34,7 @@ To update, replace the files and click reload on `chrome://extensions`. Removing
 
 More than 200, listed in the extension and in [`shops/`](extension/lib/shops). Many other shops work too, if their pages have standard product data (JSON-LD).
 
-Some sites do not allow automatic reading, such as Fnac, Zara, eBay and Facebook Marketplace. Their prices update only when you open the page.
+Some sites do not allow automatic reading, such as Fnac, Zara, eBay, Epic Games and Facebook Marketplace. Their prices update only when you open the page.
 
 ## Limits
 

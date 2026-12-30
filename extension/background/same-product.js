@@ -5,7 +5,7 @@ import { FIND } from "../lib/pauses.js";
 import { cleanUrl, siteFor, SITES } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
 import { DAY, MINUTE } from "../lib/time.js";
-import { listOf } from "../lib/web/catalog.js";
+import { listOf, searchIn } from "../lib/web/catalog.js";
 import { readUrl } from "../lib/web/fetcher.js";
 import { addAlerts, sendPending } from "./alerts.js";
 import { pauseSite, politely } from "./pace.js";
@@ -54,7 +54,8 @@ const nextShop = () =>
 async function lookIn(site, offers, skip) {
   const page = bestPage(offers);
   let left = worthReading(page); // pages that are gone don't count
-  const urls = candidates(await listOf(site), page).map(cleanUrl).filter((url) => !skip.has(url));
+  const likely = site.list.search ? await searchIn(site, page) : candidates(await listOf(site), page);
+  const urls = likely.map(cleanUrl).filter((url) => !skip.has(url));
   const maybe = [];
   for (const url of urls) {
     if (!left) break;
@@ -114,6 +115,22 @@ export async function findShops(deadline) {
   }
 }
 export const findSoon = () => findShops(Date.now() + LOOK_TIME).then(sendPending).catch(() => {});
+
+/**
+ * A page you opened, in a shop that only you can read. If it looks like something you
+ * follow, it goes to the questions of that item. Call it from inside `exclusive`.
+ */
+export async function suggest(url, reading) {
+  const [watches, finds] = [await load("watches", {}), await load("finds", {})];
+  const { domain } = siteFor(url);
+  for (const { key, offers } of toItems(Object.values(watches).filter((w) => w.kind === "product"))) {
+    if (offers[0].currency !== reading.currency || offers.some((o) => siteFor(o.url).domain === domain)) continue;
+    const find = (finds[key] ??= { at: 0, left: [], maybe: [], skip: [] });
+    if (find.skip.includes(url) || sameAs(offers, { ...reading, url }) === "different") continue;
+    find.maybe = [...find.maybe.filter((m) => m.url !== url), { url, ...reading }];
+  }
+  await save({ finds });
+}
 
 /** Looks in every shop again, for example after learning the barcode. Call it from inside `exclusive`. */
 export async function lookAgain(key) {
