@@ -1,10 +1,9 @@
 import { openAlert, showUnseen } from "./background/alerts.js";
 import * as handlers from "./background/handlers.js";
 import { tick, upgrade } from "./background/schedule.js";
-import { noteVisit } from "./background/visits.js";
 import { setLanguage } from "./lib/i18n.js";
 import { load } from "./lib/storage.js";
-import { isOffline, setOffline } from "./lib/web/online.js";
+import { setOffline } from "./lib/web/online.js";
 
 // The part that works by itself. It only listens to Chrome: the work is in background/.
 
@@ -35,13 +34,7 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  // Web pages can only report a visit, and only for the address they are on.
-  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) {
-    if (message.type === "visit" && sender.url && typeof message.html === "string") {
-      wakeUp().then(() => isOffline() || noteVisit(sender.url, message.html)).catch(() => {});
-    }
-    return false;
-  }
+  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return false; // only our own pages
   const handler = Object.hasOwn(handlers, message.type) ? handlers[message.type] : null;
   if (!handler) return false;
   wakeUp()

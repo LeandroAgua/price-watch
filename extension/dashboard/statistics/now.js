@@ -12,7 +12,7 @@ const requestLine = ({ host, why }) =>
 
 function idleLine(watches, paused, offline) {
   if (offline) return el("p", { textContent: t("offlineNow") });
-  const next = Math.min(...watches.filter((w) => !siteFor(w.url).visitOnly && !isPaused(paused, w.url)).map((w) => w.nextCheck));
+  const next = Math.min(...watches.filter((w) => !siteFor(w.url).refuses && !isPaused(paused, w.url)).map((w) => w.nextCheck));
   const textContent = [t("statsIdle"), Number.isFinite(next) && t("statsNext", { when: soon(next) })].filter(Boolean).join(" ");
   return el("p", { textContent });
 }

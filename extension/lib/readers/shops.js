@@ -3,6 +3,7 @@ import { t } from "../i18n.js";
 import { barcode } from "../match/codes.js";
 import { cleanPhoto } from "../photos.js";
 import { decode, isA, meta, nextData, productData } from "./html.js";
+import { readJsonLd } from "./jsonld.js";
 import { parsePrice } from "./price.js";
 import { carTraits, inStock, offerOf, productTitle } from "./product.js";
 
@@ -41,6 +42,22 @@ export function readSteam(text) {
   const { data } = Object.values(text.startsWith("{") ? JSON.parse(text) : {})[0] ?? {};
   const photo = cleanPhoto(data?.header_image);
   return priced(parsePrice((data?.price_overview?.final ?? 0) / 100), { title: productTitle(data?.name), currency: data?.price_overview?.currency, ...(photo && { photo }) });
+}
+
+/** Only some Xbox pages have product data. All keep what the page draws, with other prices for who has Game Pass. */
+export function readXbox(html, url) {
+  try {
+    return readJsonLd(html, url);
+  } catch (error) {
+    const state = html.match(/__PRELOADED_STATE__ = (\{.*\});?\s*$/m)?.[1];
+    const id = new URL(url).pathname.match(/\/store\/[^/]+\/(\w+)/)?.[1].toUpperCase();
+    if (!state || !id) throw error;
+    const { productSummaries, availabilitySummaries } = JSON.parse(state).core2?.products ?? {};
+    const offers = Object.values(availabilitySummaries?.[id] ?? {}).flatMap((sku) => Object.values(sku)).map((offer) => offer.price);
+    const forAll = offers.filter((price) => price?.listPrice > 0 && price.eligibilityInfo?.eligibility === "None" && price.availabilityActions?.includes("Purchase"));
+    const [best] = forAll.sort((a, b) => a.listPrice - b.listPrice);
+    return priced(best?.listPrice, { title: productTitle(productSummaries?.[id]?.title), currency: best?.currency });
+  }
 }
 
 /** "O Jantar eBook por Freida McFadden - EPUB | Rakuten Kobo Portugal" */

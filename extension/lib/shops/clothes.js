@@ -62,6 +62,7 @@ export default [
   shop("cortefiel.com", "Cortefiel", "https://cortefiel.com/pt/pt/", {
     list: { map: "https://cortefiel.com/on/demandware.store/Sites-CTF-Site/pt_PT/SiteMapCustom-Google?name=sitemap_0-index.xml", files: /Products/, only: /\/pt\/pt\/.*\d{5,}\.html/, sells: ["clothes"] },
   }),
+  // `keepQuery` is the part of the address that sets the colour: another colour can have another price.
   shop("puma.com", "Puma", "https://eu.puma.com/pt/en/home", { keepQuery: "swatch",
     list: { map: "https://eu.puma.com/sitemaps/urls/pt/sitemap_index.xml", only: /\/pt\/en\/pd\//, sells: ["clothes"], brand: /puma/i },
   }),
@@ -100,19 +101,6 @@ export default [
   shop("intimissimi.com", "Intimissimi", "https://www.intimissimi.com/pt/", {
     list: { map: "https://www.intimissimi.com/pt/sitemap_index.xml", files: /product/, sells: ["clothes"], brand: /intimissimi/i },
   }),
-  // `keepQuery` is the part of the address that sets the colour: another colour can have another price.
-  shop("zara.com", "Zara", "https://www.zara.com/pt/", { visitOnly: true, keepQuery: "v1" }),
-  shop("pullandbear.com", "Pull&Bear", "https://www.pullandbear.com/pt/", { visitOnly: true, dropQuery: true }),
-  shop("massimodutti.com", "Massimo Dutti", "https://www.massimodutti.com/pt/", { visitOnly: true, keepQuery: "pelement" }),
-  shop("bershka.com", "Bershka", "https://www.bershka.com/pt/", { visitOnly: true, keepQuery: "colorId" }),
-  shop("stradivarius.com", "Stradivarius", "https://www.stradivarius.com/pt/", { visitOnly: true, keepQuery: "colorId" }),
-  shop("oysho.com", "Oysho", "https://www.oysho.com/pt/", { visitOnly: true, keepQuery: "colorId" }),
-  shop("lefties.com", "Lefties", "https://www.lefties.com/pt/", { visitOnly: true, keepQuery: "colorId" }),
-  shop("hm.com", "H&M", "https://www2.hm.com/pt_pt/index.html", { visitOnly: true, dropQuery: true }),
-  shop("uniqlo.com", "Uniqlo", "https://www.uniqlo.com/eu-pt/en/", { visitOnly: true, keepQuery: "colorDisplayCode" }),
-  shop("zalando.pt", "Zalando", "https://www.zalando.pt/", { visitOnly: true, dropQuery: true }),
-  shop("adidas.pt", "Adidas", "https://www.adidas.pt/", { visitOnly: true, dropQuery: true }),
-  shop("kiabi.pt", "Kiabi", "https://www.kiabi.pt/", { visitOnly: true, dropQuery: true }),
   shop("jackjones.com", "Jack & Jones", "https://www.jackjones.com/pt-pt", {
     list: { map: "https://www.jackjones.com/feeds/pt-pt/sitemap_index.xml", files: /_products_/, only: /\/product\/(?!.*shop-the-look)/, sells: ["clothes"], brand: /jack ?& ?jones|jjxx/i },
   }),

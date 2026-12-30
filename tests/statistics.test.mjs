@@ -5,7 +5,7 @@ import { siteFor } from "../extension/lib/sites.js";
 import { dayKey, lastDays, oldDays, priceChanges, sizeText, spentText } from "../extension/lib/stats.js";
 
 test("statistics: a shop where only the search is paused is a real shop", () => {
-  const paused = { "find:lego.com": 30, "olx.pt": 20, "find:olx.pt": 25, "ignav.com": 15, "wook.pt": 5 };
+  const paused = { "find:lego.com": 30, "olx.pt": 20, "find:olx.pt": 25, "ignav.com": 15, "bertrand.pt": 5 };
   const { checking, finding } = pausesOf(paused, 10);
   assert.deepEqual(checking, [{ domain: "ignav.com", until: 15 }, { domain: "olx.pt", until: 20 }]);
   assert.deepEqual(finding, [{ domain: "lego.com", until: 30 }]);

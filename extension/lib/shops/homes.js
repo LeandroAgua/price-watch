@@ -7,7 +7,6 @@ const homeSite = (domain, name, home, ad, more) => shop(domain, name, home, { ad
 
 export default [
   homeSite("imovirtual.com", "Imovirtual", "https://www.imovirtual.com/", /\/anuncio\/./),
-  homeSite("casa.sapo.pt", "Casa SAPO", "https://casa.sapo.pt/", /-[\da-f]{8}-[\da-f-]{27}\.html$/, { visitOnly: true }),
   homeSite("supercasa.pt", "Supercasa", "https://supercasa.pt/", /\/i\d+\/?$/),
   homeSite("remax.pt", "RE/MAX", "https://remax.pt/pt", /\/\d{6,}-\d+\/?$/, { fullTitle: true }),
   homeSite("era.pt", "ERA", "https://www.era.pt/", /-\d{6,}\/?$/),

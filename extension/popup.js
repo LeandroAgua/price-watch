@@ -136,6 +136,9 @@ if (!url) {
 } else if ([FLIGHTS, FUEL].includes(siteFor(url))) {
   status(t(siteFor(url) === FUEL ? "useFuelForm" : "useFlightForm"));
   showHome();
+} else if (siteFor(url).refuses) {
+  status(t("errRefuses", { site: siteFor(url).name }));
+  showHome();
 } else {
   const origins = [new URL(url).origin + "/*"];
   if (await chrome.permissions.contains({ origins })) preview(url);

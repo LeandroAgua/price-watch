@@ -16,10 +16,11 @@ export async function allowedUrl(text, status) {
   const url = pastedUrl(text);
   const site = siteFor(url);
   if (site === FLIGHTS) throw new Error(t("useFlightForm"));
+  if (site.refuses) throw new Error(t("errRefuses", { site: site.name }));
   // Has to come first: Chrome only asks right after a click. Known sites are already allowed.
   const allowed = await chrome.permissions.request({ origins: [new URL(url).origin + "/*"] });
   if (!allowed) throw new Error(t("needPermission", { site: site.name }));
-  status(site.visitOnly ? t("openingPage", { site: site.name }) : t("readingPage"));
+  status(t("readingPage"));
   return url;
 }
 
@@ -41,7 +42,7 @@ $("add").onsubmit = async (event) => {
   $("add-button").disabled = true;
   try {
     const url = await allowedUrl($("url").value, status);
-    const { existing, reading, site } = await call("preview", { url, open: true });
+    const { existing, reading, site } = await call("preview", { url });
     if (existing) {
       status(t("alreadyTracked"));
       return openDetail(existing.id);

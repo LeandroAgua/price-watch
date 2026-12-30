@@ -16,12 +16,7 @@ export function photoOf(html) {
   return null;
 }
 
-// OLX says where the ad is. Facebook has a number for homes to rent and another for homes for sale.
-const FACEBOOK_CARS = "807311116002614";
-/** A car on Facebook Marketplace, which sells anything. */
-export const isCar = (html) => [...productData(html)].some((node) => String(node.category ?? "") === FACEBOOK_CARS);
-
-const HOMES = /\/imoveis\/|^(1468271819871448|1270772586445798)$/;
+const HOMES = /\/imoveis\//; // OLX says where the ad is
 
 /** Whether a page is about a house or an apartment, on sites that sell other things too. */
 export function isHome(html, url) {

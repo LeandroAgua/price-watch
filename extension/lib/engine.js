@@ -42,10 +42,13 @@ const CHANGES = { same: 0.01, telling: 0.02, big: 0.05 };
 const FUEL_CHANGES = { same: 0.005, telling: 0.01, big: 0.02 }; // a cent matters at the pump
 const changesOf = (record) => (record.kind === "fuel" ? FUEL_CHANGES : CHANGES);
 
+/** The last price of a site that refuses checks. It will not change, so it says nothing about now. */
+const isOld = ({ url }) => !!url && !!siteFor(url).refuses;
+
 /** How much a price moved in the last 30 days (or since we started, if later). */
 export function trend(record, now) {
   const history = record.history ?? [];
-  if (!history.length || record.price == null) return { from: null, ratio: 0 };
+  if (!history.length || record.price == null || isOld(record)) return { from: null, ratio: 0 };
   const start = history.findLast((h) => h.t <= now - TREND_DAYS * DAY) ?? history[0];
   return { from: start.p, ratio: record.price / start.p - 1 };
 }
@@ -58,6 +61,7 @@ const DAYS_FOR_RECORD = 14;
  * cars rarely go up, so for them nearly every drop would be a record too.
  */
 export function priceLevel(record, now) {
+  if (isOld(record)) return "same";
   const { ratio } = trend(record, now);
   const { same } = changesOf(record);
   const history = record.history ?? [];

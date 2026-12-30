@@ -16,7 +16,7 @@ const GRID = { first: 12, shown, className: "sites" };
 // Some sites sell more than one kind of thing.
 const HAS = {
   homes: (site) => site.homes || site.group === "homes",
-  cars: (site) => site.group === "cars" || site.asTold,
+  cars: (site) => site.group === "cars",
   products: (site) => site.goods || !isSearched(site.group),
 };
 

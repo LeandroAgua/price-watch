@@ -9,8 +9,6 @@ const shop = shopsOf("tech");
 
 export default [
   shop("worten.pt", "Worten", "https://www.worten.pt/"),
-  // It refuses automatic checks (see visit.js), and the product id is in the path.
-  shop("fnac.pt", "Fnac", "https://www.fnac.pt/", { visitOnly: true, dropQuery: true }),
   shop("darty.pt", "Darty", "https://darty.pt/", {
     list: { map: "https://darty.pt/sitemap.xml", files: /pt\/sitemap_products/, only: /pt\/products\//, sells: ["tech"] },
   }),

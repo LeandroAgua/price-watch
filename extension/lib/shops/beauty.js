@@ -41,7 +41,7 @@ export default [
     list: { map: "https://skin.pt/sitemap.xml", files: /product/, sells: ["beauty"] },
   }),
   shop("perfumesclub.pt", "Perfume's Club", "https://www.perfumesclub.pt/", {
-    list: { map: "https://www.perfumesclub.pt/sitemap.xml", files: /sitemap-[A-Z]+\.xml/, only: /\/p_\d+/, sells: ["beauty"] },
+    list: { map: "https://www.perfumesclub.pt/sitemap.xml", files: /sitemap-G\.xml/, only: /\/p_\d+/, sells: ["beauty"] },
   }),
   shop("maquibeauty.pt", "Maquibeauty", "https://www.maquibeauty.pt/", {
     list: { map: "https://www.maquibeauty.pt/sitemapindex_pt.xml", files: /sitemapproducts_pt/, sells: ["beauty"] },

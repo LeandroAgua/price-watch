@@ -35,8 +35,6 @@ To update, replace the files, open PriceWatch and click **Update**. Removing the
 
 More than 200, listed in the extension and in [`shops/`](extension/lib/shops). Many other shops work too, if their pages have standard product data (JSON-LD).
 
-Some sites do not allow automatic reading, such as Fnac, Zara, eBay, Epic Games and Facebook Marketplace. Their prices update only when you open the page.
-
 ## Limits
 
 - Prices are checked only while Chrome is open.
@@ -45,7 +43,7 @@ Some sites do not allow automatic reading, such as Fnac, Zara, eBay, Epic Games 
 
 ## Development
 
-Plain JavaScript, with no packages to install. Run the tests with `npm test` (Node 20 or later).
+Plain JavaScript, with no packages to install. Run the tests with `npm test` (Node 20 or later). `npm run check-sites` tries the real shops and says which ones answer; add names to try only some, as in `npm run check-sites worten.pt`.
 
 | Folder in `extension/` | What it has |
 | --- | --- |

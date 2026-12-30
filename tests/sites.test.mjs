@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { typeOf } from "../extension/lib/groups.js";
+import { highlights, priceLevel } from "../extension/lib/engine.js";
+import { followedSites, typeOf } from "../extension/lib/groups.js";
 import { LANGUAGES } from "../extension/lib/i18n.js";
-import { shopsFor, tabOf } from "../extension/lib/items.js";
+import { canBuy, canCheck, shopsFor, tabOf, toItems } from "../extension/lib/items.js";
 import { compare } from "../extension/lib/match/compare.js";
+import { plays } from "../extension/lib/match/games.js";
 import { kindOf } from "../extension/lib/match/kinds.js";
+import refused from "../extension/lib/shops/refused.js";
 import { cleanUrl, GROUPS, intervalFor, INTERVALS, isActiveHour, pastedUrl, siteFor, SITES } from "../extension/lib/sites.js";
 import { readUrl } from "../extension/lib/web/fetcher.js";
 import { product, page } from "./helpers.mjs";
@@ -17,12 +20,7 @@ test("every listed shop has a link, a description and permission in the manifest
     assert.equal(siteFor(site.home), site);
     assert.ok(GROUPS[site.group] in LANGUAGES.pt);
   }
-  const visited = manifest.content_scripts.flatMap((c) => c.matches);
-  assert.deepEqual(visited, SITES.filter((s) => s.visitOnly).map((s) => (s.domain === "facebook.com" ? s.home : new URL(s.home).origin + "/") + "*"));
-});
-
-test("an Epic game has one address in every language", () => {
-  for (const start of ["", "pt-BR/", "en-US/", "de/"]) assert.equal(cleanUrl(`https://store.epicgames.com/${start}p/rimworld?lang=en-US`), "https://store.epicgames.com/p/rimworld");
+  assert.ok(!manifest.content_scripts); // nothing runs in the pages you open
 });
 
 test("an ad keeps the part of its address that says which one it is", () => {
@@ -30,16 +28,38 @@ test("an ad keeps the part of its address that says which one it is", () => {
   assert.equal(cleanUrl("https://www.santogal.pt/honda/zr-v/3040825/?ref=1"), "https://www.santogal.pt/honda/zr-v/3040825/");
 });
 
-test("Zara and Massimo Dutti keep the part of the address that sets the colour and the price", () => {
-  assert.equal(cleanUrl("https://www.massimodutti.com/pt/camisola-l05692578?pelement=62516493&utm_source=x&foo=1#a"), "https://www.massimodutti.com/pt/camisola-l05692578?pelement=62516493");
-  assert.equal(cleanUrl("https://www.zara.com/pt/pt/camisola-p02142192.html?v1=610871100&v2=5"), "https://www.zara.com/pt/pt/camisola-p02142192.html?v1=610871100");
+test("sites that refuse automatic checks are never asked, listed or allowed", async (t) => {
+  const fetched = t.mock.method(globalThis, "fetch", async () => new Response(""));
+  const { host_permissions: allowed } = JSON.parse(fs.readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8"));
+  assert.equal(refused.length, 25);
+  for (const site of refused) {
+    const url = `https://www.${site.domain}/x/1`;
+    assert.equal(siteFor(url), site);
+    assert.ok(site.name && site.group in GROUPS && !SITES.some((s) => s.domain === site.domain), site.domain);
+    assert.ok(!allowed.some((one) => [site.domain, "www." + site.domain].includes(new URL(one.slice(0, -1)).hostname)), site.domain);
+    await assert.rejects(readUrl(url), (e) => e.key === "errRefuses");
+    const page = { kind: "product", title: "X", url, price: 9 };
+    assert.deepEqual([canCheck(page), canBuy(page)], [false, false]);
+  }
+  assert.equal(fetched.mock.callCount(), 0);
 });
 
-test("Fnac is never fetched, and its tracking parameters are dropped", async (t) => {
-  const fetched = t.mock.method(globalThis, "fetch", async () => new Response(""));
-  await assert.rejects(readUrl("https://www.fnac.pt/Livro/a123"), (e) => e.key === "errVisitOnly");
-  assert.equal(fetched.mock.callCount(), 0);
-  assert.equal(cleanUrl("https://www.fnac.pt/Livro/a123?oref=x#y"), "https://www.fnac.pt/Livro/a123");
+test("what you followed in a site that refuses keeps its type, and gives way to a shop that is checked", () => {
+  const at = (url, price) => ({ id: url, kind: "product", title: "O Principezinho", url, price, currency: "EUR", history: [{ t: 1, p: price }], item: "a" });
+  const [ebay, facebook] = ["https://www.ebay.es/itm/318301240560", "https://www.facebook.com/marketplace/item/1/"].map((url) => at(url, 5));
+  for (const ad of [ebay, facebook]) assert.deepEqual([kindOf(ad), tabOf(ad), shopsFor([ad]), siteFor(ad.url).resale], ["ads", "products", [], true]);
+  assert.equal(tabOf({ ...facebook, home: true }), "homes");
+  assert.equal(tabOf(at("https://casa.sapo.pt/x.html", 5)), "homes");
+  assert.equal(kindOf(at("https://store.epicgames.com/p/rimworld", 5)), "games");
+  assert.deepEqual(plays(at("https://store.epicgames.com/p/rimworld", 5)), ["pc"]);
+  const [item] = toItems([at("https://www.fnac.pt/a1", 5), at("https://www.bertrand.pt/livro/x/1", 9)]);
+  assert.deepEqual([item.price, item.offers.map((o) => o.price)], [9, [9, 5]]);
+  assert.equal(toItems([at("https://www.fnac.pt/a1", 5)])[0].price, 5); // alone, it still shows its last price
+  const fell = (url) => ({ ...at(url, 5), history: [{ t: 1, p: 9 }, { t: 2, p: 5 }] });
+  const [old, now] = [fell("https://www.fnac.pt/a1"), fell("https://www.bertrand.pt/livro/x/1")];
+  assert.deepEqual([old, now].map((one) => priceLevel(one, 40 * 864e5)), ["same", "record"]); // an old drop is no news
+  assert.deepEqual(highlights([old], 3), []);
+  assert.deepEqual(followedSites([old, now]).map(({ site }) => site.name), ["Bertrand"]);
 });
 
 test("sites and urls", () => {
@@ -95,17 +115,13 @@ test("pasted addresses", () => {
 
 test("addresses keep only what sets the colour", () => {
   assert.equal(cleanUrl("https://eu.puma.com/pt/en/pd/trinity/400230?swatch=26&size=1"), "https://eu.puma.com/pt/en/pd/trinity/400230?swatch=26");
-  assert.equal(cleanUrl("https://www.bershka.com/pt/x-c0p1.html?colorId=600&stylismId=1"), "https://www.bershka.com/pt/x-c0p1.html?colorId=600");
-  assert.equal(cleanUrl("https://www.zalando.pt/x-mu312k052-o11.html?size=40"), "https://www.zalando.pt/x-mu312k052-o11.html");
 });
 
-test("second-hand sites: one ad has one address, and is never taken for a product of a shop", async (t) => {
+test("second-hand sites: one ad has one address, and is never taken for a product of a shop", () => {
   const ads = {
     "vinted.pt": "https://www.vinted.pt/items/11369245439-camisa",
     "wallapop.com": "https://pt.wallapop.com/item/lego-speed-champions-77255-1338899060",
     "micolet.pt": "https://www.micolet.pt/roupa-homem-segunda-mao/mango/8744415",
-    "ebay.es": "https://www.ebay.es/itm/318301240560",
-    "ebay.com": "https://www.ebay.com/itm/318301240560",
   };
   for (const [domain, url] of Object.entries(ads)) {
     const site = siteFor(url);
@@ -115,19 +131,8 @@ test("second-hand sites: one ad has one address, and is never taken for a produc
     assert.equal(compare(page, { title: "LEGO 77255", url: "https://www.lego.com/pt-pt/product/x-77255", price: 30 }), "different");
     assert.ok(!site.ad.test(new URL(site.home).pathname));
   }
-  assert.equal(cleanUrl("https://www.ebay.es/itm/Consola-Nintendo/318301240560?var=1"), ads["ebay.es"]);
-  const fetched = t.mock.method(globalThis, "fetch", async () => new Response(""));
-  await assert.rejects(readUrl(ads["ebay.es"]), (e) => e.key === "errVisitOnly");
-  assert.equal(fetched.mock.callCount(), 0);
   // The sites of cars that sell everything are among the second-hand ones too. A shop of its own brand is not.
-  assert.deepEqual(["olx.pt", "custojusto.pt", "facebook.com", "worten.pt", "standvirtual.com"].map((d) => typeOf(siteFor(`https://${d}/`))), ["resale", "resale", "resale", "tech", "cars"]);
-  assert.deepEqual(["eneba.com", "webuy.com", "steampowered.com", "worten.pt", "nike.com"].map((d) => !!siteFor(`https://${d}/`).resale), [true, true, false, false, false]);
+  assert.deepEqual(["olx.pt", "custojusto.pt", "worten.pt", "standvirtual.com"].map((d) => typeOf(siteFor(`https://${d}/`))), ["resale", "resale", "tech", "cars"]);
+  assert.deepEqual(["eneba.com", "driffle.com", "steampowered.com", "worten.pt", "nike.com"].map((d) => !!siteFor(`https://${d}/`).resale), [true, true, false, false, false]);
 });
 
-test("Facebook Marketplace is never fetched, and one ad has one address", async (t) => {
-  const fetched = t.mock.method(globalThis, "fetch", async () => new Response(""));
-  const ad = "https://www.facebook.com/marketplace/item/1509880914583269/";
-  for (const url of [ad, ad.slice(0, -1), ad + "?ref=browse_tab", ad.replace("www", "m")]) assert.equal(cleanUrl(url), ad);
-  await assert.rejects(readUrl(ad), (e) => e.key === "errVisitOnly");
-  assert.equal(fetched.mock.callCount(), 0);
-});

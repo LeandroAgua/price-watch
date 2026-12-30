@@ -23,8 +23,6 @@ export default [
   shop("bricodepot.pt", "Brico Depôt", "https://www.bricodepot.pt/", {
     list: { map: "https://www.bricodepot.pt/media/sitemap/sitemap_ptn.xml", only: /-\d{8,}$/, sells: ["home"] },
   }),
-  shop("zarahome.com", "Zara Home", "https://www.zarahome.com/pt/", { visitOnly: true, keepQuery: "colorId" }),
-  shop("leroymerlin.pt", "Leroy Merlin", "https://www.leroymerlin.pt/", { visitOnly: true, dropQuery: true }),
   shop("maxmat.pt", "Maxmat", "https://www.maxmat.pt/pt/", {
     list: { map: "https://www.maxmat.pt/sitemap.xml", files: /products_pt/, sells: ["home"] },
   }),

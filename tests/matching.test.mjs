@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shopsFor, shopsToOpen } from "../extension/lib/items.js";
+import { shopsFor } from "../extension/lib/items.js";
 import { candidates } from "../extension/lib/match/candidates.js";
 import { barcode, codesOf } from "../extension/lib/match/codes.js";
 import { compare } from "../extension/lib/match/compare.js";
@@ -110,12 +110,12 @@ test("games: same name, platform and region, or it is another product", () => {
   assert.ok(shopsFor([{ ...a, kind: "product" }]).includes("eneba.com"));
 });
 
-test("games are looked for in Steam and GOG by name, and in Epic by you", async (t) => {
+test("games are looked for in Steam and GOG by name", async (t) => {
   const game = (title, url = "https://www.allkeyshop.com/blog/buy-x/") => [{ ...page(title, { url }), kind: "product" }];
   const [item] = game("RimWorld");
   assert.equal(kindOf(item), "games");
   const shops = shopsFor([item]);
-  assert.ok(["steampowered.com", "gog.com", "eneba.com"].every((domain) => shops.includes(domain)) && !shops.includes("epicgames.com"));
+  assert.ok(["steampowered.com", "gog.com", "eneba.com"].every((domain) => shops.includes(domain)));
   const answers = {
     "store.steampowered.com": { items: [{ type: "app", id: 1, name: "RimWorld - Odyssey" }, { type: "app", id: 294100, name: "RimWorld" }, { type: "sub", id: 3, name: "RimWorld" }] },
     "catalog.gog.com": { products: [{ title: "RimWorld", storeLink: "https://www.gog.com/en/game/rimworld" }, { title: "RimWorld - Royalty", storeLink: "https://www.gog.com/en/game/r" }] },
@@ -130,8 +130,6 @@ test("games are looked for in Steam and GOG by name, and in Epic by you", async 
   assert.deepEqual(await find("https://store.steampowered.com/"), ["https://store.steampowered.com/app/294100/"]);
   assert.deepEqual(await find("https://www.gog.com/"), ["https://www.gog.com/en/game/rimworld"]);
   assert.deepEqual(asked.map((url) => url.searchParams.get("term") ?? url.searchParams.get("query")), ["RimWorld", "like:RimWorld"]);
-  assert.deepEqual(shopsToOpen([item]).map((s) => [s.name, new URL(s.url).searchParams.get("q")]), [["Epic Games", "RimWorld"]]);
-  assert.deepEqual([...shopsToOpen(game("Elden Ring PS5", "https://www.xtralife.com/x")), ...shopsToOpen(game("RimWorld", "https://store.epicgames.com/p/rimworld")), ...shopsToOpen(game("TV", "https://www.worten.pt/tv"))], []);
 });
 
 test("the name to search for has no shop, platform or key in it", () => {

@@ -28,7 +28,7 @@ export const needsYou = (watch, state) => !!state.kind || isOver(watch) || watch
 
 /** Where the price is from, and what else matters. */
 function aboutOf(watch, kind) {
-  const { name: site, visitOnly } = siteFor(watch.url);
+  const { name: site, refuses } = siteFor(watch.url);
   const shops = watch.offers?.length ?? 1;
   let from = shops > 1 ? t("cheapestOf", { site, n: shops }) : site;
   if (watch.flight) from = flightAbout(watch);
@@ -37,7 +37,7 @@ function aboutOf(watch, kind) {
     kind === "cars" && watch.year,
     kind === "cars" && watch.km && kmText(watch.km),
     from,
-    visitOnly && shops === 1 && t("visitOnly"),
+    refuses && t("notChecked"),
     watch.maybe > 0 && t(watch.maybe === 1 ? "toConfirmOne" : "toConfirm", { n: watch.maybe }),
   ].filter(Boolean).join(" · ");
 }
