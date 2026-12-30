@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PriceWatch</title><link rel="icon" href="icons/48.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+  <main class="page">
+    <header class="row spread"><h1>PriceWatch</h1><button id="open-settings" data-t="settings"></button></header>
+
+    <nav class="tabs"><button id="tab-products"><span data-t="tabProducts"></span> <span class="count"></span></button><button id="tab-homes"><span data-t="tabHomes"></span> <span class="count"></span></button><button id="tab-cars"><span data-t="tabCars"></span> <span class="count"></span></button><button id="tab-flights"><span data-t="typeFlights"></span> <span class="count"></span></button><button id="tab-stats" data-t="tabStats"></button></nav>
+
+    <div class="banner row spread" id="connect" hidden>
+      <p data-t="connectBanner"></p>
+      <button class="primary" id="open-whatsapp" data-t="connectWhatsapp"></button>
+    </div>
+
+    <div class="stack loose" id="stats-side" hidden></div>
+
+    <div class="segment views" id="views" hidden><button id="view-search" data-t="search"></button><button id="view-following" data-t="viewFollowing"></button></div>
+
+    <div class="finder" id="search-side" hidden>
+      <aside class="panel filters">
+        <form id="search-form"></form>
+        <p id="search-status" role="status" class="small" hidden></p>
+      </aside>
+      <div class="stack loose">
+        <section class="stack tight" id="saved-section" hidden>
+          <h2 data-t="savedSearches"></h2>
+          <div id="saved-searches"></div>
+        </section>
+        <section id="search-results" class="stack"></section>
+      </div>
+    </div>
+
+    <section class="panel stack tight" id="add-side">
+      <form id="add" class="row nowrap">
+        <input id="url" class="grow" autocomplete="off" spellcheck="false" required>
+        <button class="primary" id="add-button" data-t="readUrl"></button>
+      </form>
+      <p id="add-status" role="status" class="small" hidden></p>
+      <div id="add-form" hidden></div>
+    </section>
+
+    <section class="panel stack" id="flight-side" hidden>
+      <form id="flight-setup" class="stack">
+        <p class="small" data-t="flightSetup"></p>
+        <ol class="steps">
+          <li><span data-t="flightStep1"></span><p><a class="button" id="flight-signup" target="_blank" rel="noreferrer" data-t="flightOpen"></a></p></li>
+          <li data-t="flightStep2"></li>
+          <li><span data-t="flightStep3"></span>
+            <div class="row end"><label class="grow"><span data-t="flightKey"></span><input id="flight-key" type="password" autocomplete="off" spellcheck="false" required></label><button class="primary" id="flight-connect" data-t="connect"></button></div>
+          </li>
+        </ol>
+        <p class="small muted" data-t="flightPrivacy"></p>
+      </form>
+      <form id="flight" class="stack" hidden>
+        <div class="trip" id="trip">
+          <label class="from"><span data-t="flightFrom"></span><input id="flight-from" list="places" autocomplete="off" spellcheck="false" required></label>
+          <button type="button" class="swap" id="flight-swap">⇄</button>
+          <label class="to"><span data-t="flightTo"></span><input id="flight-to" list="places" autocomplete="off" spellcheck="false" required></label>
+          <label class="leave"><span data-t="flightDeparture"></span><input id="flight-departure" type="date" required></label>
+          <label class="back"><span data-t="flightBack"></span><input id="flight-back" type="date" required></label>
+        </div>
+        <datalist id="places"></datalist>
+        <div class="row spread">
+          <div class="row options">
+            <div class="segment"><button type="button" id="round-trip" data-t="roundTrip"></button><button type="button" id="one-way" data-t="oneWay"></button></div>
+            <select id="flight-adults"></select>
+            <label class="inline"><input id="flight-direct" type="checkbox"><span data-t="flightDirect"></span></label>
+          </div>
+          <button class="primary" id="flight-search" data-t="readUrl"></button>
+        </div>
+      </form>
+      <p id="flight-message" role="status" class="small" hidden></p>
+      <div id="flight-results" class="stack"></div>
+    </section>
+
+    <section class="stack" id="list-side">
+      <div class="row spread">
+        <h2 id="list-title"></h2>
+        <div class="row" id="arrange">
+          <select id="group"><option value="status" data-t="byStatus"></option><option value="shop"></option><option value="type" data-t="byType"></option><option value="none" data-t="noGroups"></option></select>
+          <select id="sort" hidden><option value="new" data-t="sortNew"></option><option value="moves" data-t="sortMoves"></option><option value="price" data-t="sortPrice"></option><option value="departure" data-t="sortDeparture"></option></select>
+          <button id="check-all" data-t="checkAll" hidden></button>
+          <button id="remove-several" data-t="removeSeveral" hidden></button>
+        </div>
+      </div>
+      <p class="row small" id="checks" role="status" hidden></p>
+      <input id="search" type="search" autocomplete="off" hidden>
+      <p class="small muted" id="found" role="status" hidden></p>
+      <div id="watches" class="stack tight"></div>
+      <div id="empty" class="panel stack" hidden>
+        <h3 data-t="emptyTitle"></h3>
+        <ol><li data-t="emptyStep1"></li><li data-t="emptyStep2"></li><li data-t="emptyStep3"></li></ol>
+      </div>
+      <p class="nothing" id="empty-line" hidden></p>
+      <p class="small muted" id="pace-line" hidden><span id="flight-pace"></span> <button type="button" class="text" id="flight-change" data-t="change"></button></p>
+    </section>
+
+    <details class="stack" id="shops-section">
+      <summary id="shops-title"></summary>
+      <input id="search-shops" type="search" autocomplete="off" hidden>
+      <div id="shops" class="stack tight"></div>
+      <p class="small muted" id="other-shops" data-t="otherShops"></p>
+    </details>
+
+    <section class="stack" id="alerts-section" hidden>
+      <h2 data-t="recentAlerts"></h2>
+      <div class="panel" id="alerts"></div>
+      <button id="more-alerts" data-t="showMore" hidden></button>
+    </section>
+  </main>
+
+  <div class="bars">
+    <div class="bar row" id="undo" hidden></div>
+    <div class="bar row" id="choose-bar" hidden>
+      <p class="grow small" id="chosen" role="status"></p>
+      <span id="choose-all"></span>
+      <button id="cancel-choose" data-t="cancel"></button>
+      <button class="danger" id="remove-chosen"></button>
+    </div>
+  </div>
+
+  <dialog id="detail"></dialog>
+
+  <dialog id="settings" class="narrow">
+    <div class="stack loose">
+      <div class="row spread"><h2 data-t="settings"></h2><button id="close-settings" data-t="close"></button></div>
+      <label><span data-t="language"></span><select id="language"><option value="pt" lang="pt">Português</option><option value="en" lang="en">English</option></select></label>
+      <div class="stack tight">
+        <label><span data-t="howOften"></span><select id="interval"></select></label>
+        <p id="interval-status" class="small" role="status" hidden></p>
+        <p class="small muted" data-t="onlyWhileOpen"></p>
+      </div>
+      <div class="stack tight" id="flight-settings" hidden>
+        <h3 data-t="typeFlights"></h3>
+        <label><span data-t="flightOften"></span><select id="flight-interval"></select></label>
+        <p id="flight-status" class="small" role="status" hidden></p>
+        <p class="small muted" id="flight-left"></p>
+        <div><button type="button" id="flight-disconnect" data-t="flightDisconnect"></button></div>
+      </div>
+
+      <div class="stack tight">
+        <h3 data-t="backupTitle"></h3>
+        <p class="small muted" data-t="backupAbout"></p>
+        <div class="row"><button type="button" id="backup" data-t="backupSave"></button><button type="button" id="restore" data-t="backupRestore"></button><input type="file" id="restore-file" accept=".json,application/json" hidden></div>
+        <div><button type="button" class="primary" id="restore-now" hidden></button></div>
+        <p id="backup-status" class="small" role="status" hidden></p>
+      </div>
+
+      <form id="whatsapp" class="stack">
+        <h3 data-t="whatsappTitle"></h3>
+        <p class="small muted" data-t="waTogether"></p>
+        <div id="connected" class="row spread" hidden><p class="good" id="connected-text"></p><div class="row"><button type="button" id="test" data-t="sendTest"></button><button type="button" id="disconnect" data-t="disconnect"></button></div></div>
+        <div id="setup" class="stack">
+          <ol class="steps">
+            <li><span data-t="waStep1"></span><p><a class="button" id="activate" target="_blank" rel="noreferrer" data-t="waOpen"></a></p></li>
+            <li data-t="waStep2"></li>
+            <li><span data-t="waStep3"></span>
+              <div class="stack tight">
+                <label><span data-t="yourNumber"></span><input id="phone" type="tel" placeholder="912 345 678" autocomplete="off"></label>
+                <label><span data-t="apiKey"></span><input id="apikey" autocomplete="off" inputmode="numeric"></label>
+                <button class="primary" id="connect-now" data-t="connectAndTest"></button>
+              </div>
+            </li>
+          </ol>
+          <p class="small muted"><span data-t="whatsappAbout"></span> <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" data-t="whatsappSteps"></a></p>
+        </div>
+        <p id="whatsapp-status" role="status" class="small" hidden></p>
+      </form>
+    </div>
+  </dialog>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

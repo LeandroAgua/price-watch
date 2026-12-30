@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><title>PriceWatch</title><link rel="stylesheet" href="style.css"></head>
+<body class="popup">
+  <div class="stack">
+    <p id="status" role="status" class="muted small" hidden></p>
+    <button id="allow" class="primary" hidden data-t="allowSite"></button>
+
+    <div id="form" hidden></div>
+    <div id="list" class="stack tight" hidden></div>
+    <div id="undo" class="row nowrap" hidden></div>
+    <section id="home" class="stack tight" hidden>
+      <h3 data-t="biggestMoves"></h3>
+      <div id="moves"></div>
+      <p id="no-moves" class="small muted" data-t="noBigMoves"></p>
+    </section>
+    <button id="open"></button>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
