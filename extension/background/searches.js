@@ -8,6 +8,7 @@ import { adLine, adPrice, nameOf } from "../lib/search/words.js";
 import { isActiveHour, siteFor } from "../lib/sites.js";
 import { load, remember, remembered, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { checkOnline, isOffline } from "../lib/web/online.js";
 import { addAlerts } from "./alerts.js";
 import { askSite } from "./ask-site.js";
 import { change, exclusive } from "./store.js";
@@ -63,6 +64,7 @@ export async function runSearches(deadline) {
   for (const { id, filters } of due) {
     if (Date.now() > deadline) break;
     const found = await askSites(filters, 1, true);
+    if (isOffline()) break;
     await exclusive(async () => {
       const searches = await load("searches", {});
       if (!searches[id]) return; // removed while we were asking
@@ -75,6 +77,7 @@ export async function runSearches(deadline) {
 
 /** Looks for homes or cars in several sites. `page` 2 and up bring more of the same. */
 export async function search({ filters, page = 1 }) {
+  checkOnline();
   const f = cleanFilters(filters);
   const found = await askSites(f, page);
   if (page === 1) await remember("searched", { key: searchKey(f), found }, SEARCH_TTL); // only the last one
@@ -83,6 +86,7 @@ export async function search({ filters, page = 1 }) {
 
 /** Keeps a search, to look for new ads from now on. What you just saw is not news. */
 export async function saveSearch({ filters }) {
+  checkOnline();
   const f = cleanFilters(filters);
   const same = (searches) => Object.values(searches).find((s) => searchKey(s.filters) === searchKey(f));
   const existing = same(await load("searches", {}));

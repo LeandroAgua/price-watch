@@ -3,6 +3,7 @@ import { canCheck, tabOf } from "../lib/items.js";
 import { siteFor } from "../lib/sites.js";
 import { load } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { checkOnline } from "../lib/web/online.js";
 import { sendPending } from "./alerts.js";
 import { checkWatch } from "./checks.js";
 import { politely } from "./pace.js";
@@ -75,6 +76,7 @@ export async function runChecks() {
 
 /** Checks all these pages now, even in sites that are paused. The page follows `checks` to show how it goes. */
 export async function checkMany({ ids }) {
+  checkOnline();
   const watches = await load("watches", {});
   await loadChecks();
   const asked = ids.filter((id) => watches[id] && canCheck(watches[id]) && !checks.left.includes(id));
@@ -90,4 +92,10 @@ export async function stopChecks({ ids }) {
   await loadChecks();
   const others = (list) => list.filter((id) => !ids.includes(id));
   await keepChecks(others(checks.left), others(checks.all));
+}
+
+/** Leaves out all of them, when you go offline. */
+export async function stopAllChecks() {
+  await loadChecks();
+  await keepChecks([], []);
 }

@@ -19,6 +19,11 @@
       <button class="primary" id="start-new" data-t="startNew"></button>
     </div>
 
+    <div class="banner row spread" id="offline-banner" hidden>
+      <p data-t="offlineNow"></p>
+      <button class="primary" id="go-online" data-t="goOnline"></button>
+    </div>
+
     <div class="banner row spread" id="connect" hidden>
       <p data-t="connectBanner"></p>
       <button class="primary" id="open-whatsapp" data-t="connectWhatsapp"></button>
@@ -36,6 +41,7 @@
             <select id="interval"></select>
             <p id="interval-status" class="small" role="status" hidden></p>
           </div>
+          <label class="setting"><span class="grow"><span data-t="offlineMode"></span><span class="small muted" data-t="offlineAbout"></span></span><input type="checkbox" role="switch" class="switch" id="offline"></label>
         </div>
       </section>
 

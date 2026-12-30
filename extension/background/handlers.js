@@ -9,5 +9,5 @@ export { stations } from "./fuel.js";
 export { confirmSame, find } from "./same-product.js";
 export { removeSearch, saveSearch, search, seenSearch } from "./searches.js";
 export { secondHand } from "./secondhand.js";
-export { connectWhatsApp, disconnectFlights, disconnectWhatsApp, restoreBackup, saveInterval, saveLanguage, testWhatsApp } from "./settings.js";
+export { connectWhatsApp, disconnectFlights, disconnectWhatsApp, restoreBackup, saveInterval, saveLanguage, saveOffline, testWhatsApp } from "./settings.js";
 export { clearStats } from "./statistics.js";

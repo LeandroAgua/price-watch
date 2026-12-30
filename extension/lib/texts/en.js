@@ -486,4 +486,9 @@ export default {
   startNew: "Update",
   errOutdated: "PriceWatch needs an update. Reload this page and click “Update”.",
   fuelAll: "All fuels",
+  offlineMode: "Offline mode",
+  offlineAbout: "No checks and no alerts until you turn it off.",
+  offlineNow: "PriceWatch is offline. Prices are not being checked.",
+  goOnline: "Go online",
+  errOffline: "PriceWatch is offline. Turn off offline mode to continue.",
 };

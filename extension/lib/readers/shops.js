@@ -1,6 +1,7 @@
 import { ReadError } from "../errors.js";
 import { t } from "../i18n.js";
 import { barcode } from "../match/codes.js";
+import { cleanPhoto } from "../photos.js";
 import { decode, isA, meta, nextData, productData } from "./html.js";
 import { parsePrice } from "./price.js";
 import { carTraits, inStock, offerOf, productTitle } from "./product.js";
@@ -38,7 +39,8 @@ export function readMicrodata(html) {
 /** Steam gives the data of a game apart from its page, which can ask for your age first. Free or no longer sold, it has no price. */
 export function readSteam(text) {
   const { data } = Object.values(text.startsWith("{") ? JSON.parse(text) : {})[0] ?? {};
-  return priced(parsePrice((data?.price_overview?.final ?? 0) / 100), { title: productTitle(data?.name), currency: data?.price_overview?.currency });
+  const photo = cleanPhoto(data?.header_image);
+  return priced(parsePrice((data?.price_overview?.final ?? 0) / 100), { title: productTitle(data?.name), currency: data?.price_overview?.currency, ...(photo && { photo }) });
 }
 
 /** "O Jantar eBook por Freida McFadden - EPUB | Rakuten Kobo Portugal" */

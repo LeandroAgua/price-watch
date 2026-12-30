@@ -3,6 +3,7 @@ import { cleanUrl, siteFor } from "../lib/sites.js";
 import { load, remember, remembered, save } from "../lib/storage.js";
 import { MINUTE, sleep } from "../lib/time.js";
 import { readPage, readUrl } from "../lib/web/fetcher.js";
+import { checkOnline } from "../lib/web/online.js";
 import { addAlerts, sendPending } from "./alerts.js";
 import { suggest } from "./same-product.js";
 import { exclusive } from "./store.js";
@@ -51,6 +52,7 @@ async function openAndWait(url) {
 
 /** Reads a page for you. A shop that refuses automatic checks is read from your own visit, which `open` starts. */
 export async function readForUser(url, open = false) {
+  checkOnline();
   const site = siteFor(url);
   if (!site.visitOnly) return readUrl(url, "add");
   if (site.ad && !site.ad.test(new URL(url).pathname)) throw new AppError("errSingleAd", { site: site.name });

@@ -7,6 +7,7 @@ import { load, save } from "../lib/storage.js";
 import { DAY, MINUTE } from "../lib/time.js";
 import { listOf, searchIn } from "../lib/web/catalog.js";
 import { readUrl } from "../lib/web/fetcher.js";
+import { checkOnline, isOffline } from "../lib/web/online.js";
 import { addAlerts, sendPending } from "./alerts.js";
 import { pauseSite, politely } from "./pace.js";
 import { change, exclusive } from "./store.js";
@@ -64,7 +65,7 @@ async function lookIn(site, offers, skip) {
     try {
       reading = await readUrl(url, "find");
     } catch (error) {
-      if (error instanceof BlockedError) throw error;
+      if (error instanceof BlockedError || isOffline()) throw error;
       continue; // gone, or not a product
     }
     left -= 1;
@@ -84,6 +85,7 @@ async function lookFor({ key, site }) {
   try {
     found = await lookIn(site, offers, new Set([...skip, ...maybe.map((m) => m.url), ...offers.map((o) => o.url)]));
   } catch (error) {
+    if (isOffline()) return; // it goes on in this shop when you are back
     // Only the search stops for a day. Any other error leaves this shop out until next week.
     if (error instanceof BlockedError) await pauseSite(FIND + site.domain);
   }
@@ -104,11 +106,11 @@ async function lookFor({ key, site }) {
 let finding = false;
 
 export async function findShops(deadline) {
-  if (finding) return;
+  if (finding || isOffline()) return;
   finding = true;
   const awake = setInterval(() => chrome.runtime.getPlatformInfo(), 20_000); // or Chrome stops us halfway through
   try {
-    for (let next = await nextShop(); next; next = Date.now() < deadline ? await nextShop() : null) await lookFor(next);
+    for (let next = await nextShop(); next; next = Date.now() < deadline && !isOffline() ? await nextShop() : null) await lookFor(next);
   } finally {
     clearInterval(awake);
     finding = false;
@@ -142,6 +144,7 @@ export async function lookAgain(key) {
 
 /** Looks for the item in the other shops now. */
 export async function find({ id }) {
+  checkOnline();
   await exclusive(async () => {
     const watch = (await load("watches", {}))[id];
     if (watch) await lookAgain(itemKey(watch));

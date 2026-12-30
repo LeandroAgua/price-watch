@@ -14,6 +14,7 @@ A Chrome extension that follows the prices of products, homes, used cars, flight
 - **Flights:** follow routes and dates, compare the options and see who sells them.
 - **Fuel:** find the cheapest stations by town or district and follow their prices. The data is official, from [DGEG](https://precoscombustiveis.dgeg.gov.pt/), for the mainland only.
 - **Alerts:** target price, price drops, back in stock, or cheaper in another shop. By Chrome notification and WhatsApp.
+- **Offline mode:** one switch stops every check and alert until you turn it off.
 - **Also:** price graphs, statistics, backup to a file, and Portuguese (default) or English.
 - **Sidebar:** everything you follow by type, with a search, so it stays simple with hundreds of types.
 

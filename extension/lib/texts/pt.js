@@ -486,4 +486,9 @@ export default {
   startNew: "Atualizar",
   errOutdated: "O PriceWatch tem de ser atualizado. Recarrega esta página e carrega em “Atualizar”.",
   fuelAll: "Todos os combustíveis",
+  offlineMode: "Modo offline",
+  offlineAbout: "Sem verificações nem avisos até o desligares.",
+  offlineNow: "O PriceWatch está offline. Os preços não estão a ser verificados.",
+  goOnline: "Voltar a ligar",
+  errOffline: "O PriceWatch está offline. Desliga o modo offline para continuar.",
 };

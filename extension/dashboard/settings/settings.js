@@ -4,6 +4,7 @@ import { INTERVALS } from "../../lib/sites.js";
 import { load } from "../../lib/storage.js";
 import { act, call } from "../../ui/call.js";
 import { $, option, showText } from "../../ui/dom.js";
+import { listenOffline } from "../../ui/offline.js";
 import { showPage } from "../open.js";
 import { renderAll } from "../render.js";
 import { openMenu } from "../sidebar.js";
@@ -28,6 +29,8 @@ export function openSettings(part) {
   else scrollTo(0, 0);
 }
 
+listenOffline();
+$("go-online").onclick = () => call("saveOffline", { on: false });
 $("tab-settings").onclick = () => openSettings();
 $("open-whatsapp").onclick = () => openSettings("whatsapp");
 $("interval").onchange = () =>

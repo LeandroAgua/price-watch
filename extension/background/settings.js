@@ -5,7 +5,10 @@ import { toItems } from "../lib/items.js";
 import { INTERVALS } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { setOffline } from "../lib/web/online.js";
 import { cleanKey, cleanPhone, sendWhatsApp } from "../lib/whatsapp.js";
+import { showUnseen } from "./alerts.js";
+import { stopAllChecks } from "./check-many.js";
 import { SEARCH_EVERY } from "./searches.js";
 import { change, exclusive } from "./store.js";
 import { nextCheckOf } from "./watches.js";
@@ -36,6 +39,14 @@ export const saveLanguage = ({ language }) =>
     settings.language = language;
     setLanguage(language);
   });
+
+/** Offline, PriceWatch asks nothing to the internet. What was due in the meantime is checked when you are back. */
+export async function saveOffline({ on }) {
+  setOffline(on);
+  await save({ offline: !!on });
+  if (on) await stopAllChecks();
+  await showUnseen();
+}
 
 /** The same for every site. Without `minutes`, each site goes back to its own. Flights are apart, because their checks run out. */
 export const saveInterval = ({ minutes, flights = false }) =>

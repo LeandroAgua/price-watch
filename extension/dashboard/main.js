@@ -44,7 +44,7 @@ $("start-new").onclick = startNewVersion;
 let later;
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.checks) noteChecks(changes.checks.newValue);
-  if (changes.watches || changes.paused || changes.finds || changes.searches) {
+  if (changes.watches || changes.paused || changes.finds || changes.searches || changes.offline) {
     clearTimeout(later);
     later = setTimeout(async () => {
       await renderItems();

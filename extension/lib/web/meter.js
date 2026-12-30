@@ -1,3 +1,5 @@
+import { checkOnline } from "./online.js";
+
 // Counts what the extension asks the internet: which site, what for, how long and how much.
 // background/statistics.js keeps the result. Nothing leaves this Chrome.
 
@@ -15,8 +17,9 @@ function countWork(now) {
   since = now;
 }
 
-/** Call it before a request. It returns what to call at the end, with the status (0 when there was no answer) and the text. */
+/** Call it before a request: in offline mode it stops it. It returns what to call at the end, with the status (0 when there was no answer) and the text. */
 export function startRequest(url, why) {
+  checkOnline();
   const { hostname } = new URL(url);
   const at = Date.now();
   const request = { host: hostname.replace(/^www\./, ""), why, at };

@@ -1,6 +1,7 @@
 import { storeError } from "../lib/errors.js";
 import { load, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
+import { isOffline } from "../lib/web/online.js";
 import { composeMessage, sendWhatsApp } from "../lib/whatsapp.js";
 import { exclusive } from "./store.js";
 
@@ -10,12 +11,13 @@ const MAX_SEND_ATTEMPTS = 5;
 const PAUSE_BETWEEN_MESSAGES = 15 * MINUTE;
 const ALERT_LOG_SIZE = 50;
 
-/** The number on the icon: alerts you have not looked at yet. */
+/** The number on the icon: alerts you have not looked at yet. In offline mode it says "off". */
 export async function showUnseen() {
   const unseen = await load("unseen", 0);
-  await chrome.action.setBadgeBackgroundColor({ color: "#2370cd" });
+  const offline = await load("offline", false);
+  await chrome.action.setBadgeBackgroundColor({ color: offline ? "#666666" : "#2370cd" });
   await chrome.action.setBadgeTextColor({ color: "#ffffff" });
-  await chrome.action.setBadgeText({ text: unseen > 99 ? "99+" : unseen ? String(unseen) : "" });
+  await chrome.action.setBadgeText({ text: offline ? "off" : unseen > 99 ? "99+" : unseen ? String(unseen) : "" });
 }
 
 export const seen = () =>
@@ -52,7 +54,7 @@ let sending = false;
  * together, so a day of sales does not become dozens of messages.
  */
 export async function sendPending() {
-  if (sending) return;
+  if (sending || isOffline()) return;
   sending = true;
   try {
     const settings = await load("settings", {});
@@ -71,6 +73,7 @@ async function send(settings, pending) {
     await sendWhatsApp(settings, composeMessage(pending));
     await save({ lastMessage: Date.now() });
   } catch (e) {
+    if (isOffline()) return; // they leave when you are back
     error = storeError(e); // try again on the next tick
   }
   const ids = new Set(pending.map((a) => a.id));

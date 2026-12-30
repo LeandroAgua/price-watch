@@ -76,9 +76,9 @@ function maybeRow(page, item, output) {
 
 /** What the search in other shops is doing, or that it found nothing. Otherwise the list above says it all. */
 function searchText(item, find, canFind) {
-  const looking = find?.left.length ?? 0;
+  const looking = state.offline ? 0 : (find?.left.length ?? 0);
   if (looking) return t(looking === 1 ? "findingLast" : "findingIn", { n: looking });
-  return canFind && find?.at && item.offers.length === 1 && !find.maybe.length ? t("notElsewhere") : "";
+  return canFind && find?.at && !find.left.length && item.offers.length === 1 && !find.maybe.length ? t("notElsewhere") : "";
 }
 
 export function shopsBlock(item, output) {
