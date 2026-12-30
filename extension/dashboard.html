@@ -1,18 +1,90 @@
 <!doctype html>
 <html lang="pt">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PriceWatch</title><link rel="icon" href="icons/48.png"><link rel="stylesheet" href="style.css"></head>
-<body>
-  <main class="page">
-    <header class="row spread"><h1>PriceWatch</h1><button id="open-settings" data-t="settings"></button></header>
+<body class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="row spread nowrap"><h1>PriceWatch</h1><button id="menu" aria-controls="menu-body" aria-expanded="false"></button></div>
+    <div class="menu" id="menu-body">
+      <input id="search-types" type="search" autocomplete="off">
+      <nav id="sections"></nav>
+      <div class="sidebar-end"><button class="section" id="tab-stats" data-t="tabStats"></button><button class="section" id="tab-settings" data-t="settings"></button></div>
+    </div>
+  </aside>
 
-    <nav class="tabs"><button id="tab-products"><span data-t="tabProducts"></span> <span class="count"></span></button><button id="tab-homes"><span data-t="tabHomes"></span> <span class="count"></span></button><button id="tab-cars"><span data-t="tabCars"></span> <span class="count"></span></button><button id="tab-flights"><span data-t="typeFlights"></span> <span class="count"></span></button><button id="tab-stats" data-t="tabStats"></button></nav>
+  <main class="page">
+    <h2 class="here" id="here"></h2>
 
     <div class="banner row spread" id="connect" hidden>
       <p data-t="connectBanner"></p>
       <button class="primary" id="open-whatsapp" data-t="connectWhatsapp"></button>
     </div>
 
-    <div class="stack loose" id="stats-side" hidden></div>
+    <div class="stack loose cover" id="stats-side" hidden></div>
+
+    <div class="stack loose cover" id="settings-side" hidden>
+      <section class="stack tight">
+        <h2 data-t="general"></h2>
+        <div class="panel settings">
+          <label class="setting"><span class="grow" data-t="language"></span><select id="language"><option value="pt" lang="pt">Português</option><option value="en" lang="en">English</option></select></label>
+          <div class="setting">
+            <div class="grow"><label for="interval" data-t="howOften"></label><p class="small muted" data-t="onlyWhileOpen"></p></div>
+            <select id="interval"></select>
+            <p id="interval-status" class="small" role="status" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="stack tight">
+        <h2 data-t="whatsappTitle"></h2>
+        <form class="panel settings" id="whatsapp">
+          <div class="setting">
+            <div class="grow"><p id="connected-text"></p><p class="small muted" id="whatsapp-help"></p></div>
+            <button type="button" class="primary" id="start-whatsapp" aria-controls="setup" data-t="connect"></button>
+            <div class="row" id="connected" hidden><button type="button" id="test" data-t="sendTest"></button><button type="button" id="disconnect" data-t="disconnect"></button></div>
+            <p id="whatsapp-status" role="status" class="small" hidden></p>
+          </div>
+          <div id="setup" class="setting stack" hidden>
+            <ol class="steps">
+              <li><span data-t="waStep1"></span><p><a class="button" id="activate" target="_blank" rel="noreferrer" data-t="waOpen"></a></p></li>
+              <li data-t="waStep2"></li>
+              <li><span data-t="waStep3"></span>
+                <div class="row end">
+                  <label class="grow"><span data-t="yourNumber"></span><input id="phone" type="tel" placeholder="912 345 678" autocomplete="off"></label>
+                  <label class="grow"><span data-t="apiKey"></span><input id="apikey" autocomplete="off" inputmode="numeric"></label>
+                  <button class="primary" id="connect-now" data-t="connectAndTest"></button>
+                </div>
+              </li>
+            </ol>
+            <p class="small muted"><span data-t="whatsappAbout"></span> <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" data-t="whatsappSteps"></a></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="stack tight" id="flight-settings" hidden>
+        <h2 data-t="typeFlights"></h2>
+        <div class="panel settings">
+          <div class="setting">
+            <div class="grow"><label for="flight-interval" data-t="howOften"></label><p class="small muted" id="flight-left"></p></div>
+            <select id="flight-interval"></select>
+            <p id="flight-status" class="small" role="status" hidden></p>
+          </div>
+          <div class="setting"><span class="grow" data-t="flightKey"></span><button type="button" id="flight-disconnect" data-t="disconnect"></button></div>
+        </div>
+      </section>
+
+      <section class="stack tight">
+        <h2 data-t="backupTitle"></h2>
+        <div class="panel settings">
+          <div class="setting">
+            <p class="grow" data-t="backupAbout"></p>
+            <div class="row"><button type="button" id="backup" data-t="backupSave"></button><button type="button" id="restore" data-t="backupRestore"></button></div>
+            <input type="file" id="restore-file" accept=".json,application/json" hidden>
+            <button type="button" class="primary" id="restore-now" hidden></button>
+            <p id="backup-status" class="small" role="status" hidden></p>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <div class="segment views" id="views" hidden><button id="view-search" data-t="search"></button><button id="view-following" data-t="viewFollowing"></button></div>
 
@@ -73,6 +145,17 @@
       <div id="flight-results" class="stack"></div>
     </section>
 
+    <section class="panel stack" id="fuel-side" hidden>
+      <form id="fuel" class="row end">
+        <label class="grow"><span data-t="fuelType"></span><select id="fuel-type"></select></label>
+        <label class="grow"><span data-t="fuelPlace"></span><input id="fuel-place" list="fuel-places" autocomplete="off" spellcheck="false" required></label>
+        <button class="primary" id="fuel-search" data-t="search"></button>
+      </form>
+      <datalist id="fuel-places"></datalist>
+      <p id="fuel-message" role="status" class="small" hidden></p>
+      <div id="fuel-results" class="stack tight"></div>
+    </section>
+
     <section class="stack" id="list-side">
       <div class="row spread">
         <h2 id="list-title"></h2>
@@ -121,53 +204,6 @@
 
   <dialog id="detail"></dialog>
 
-  <dialog id="settings" class="narrow">
-    <div class="stack loose">
-      <div class="row spread"><h2 data-t="settings"></h2><button id="close-settings" data-t="close"></button></div>
-      <label><span data-t="language"></span><select id="language"><option value="pt" lang="pt">Português</option><option value="en" lang="en">English</option></select></label>
-      <div class="stack tight">
-        <label><span data-t="howOften"></span><select id="interval"></select></label>
-        <p id="interval-status" class="small" role="status" hidden></p>
-        <p class="small muted" data-t="onlyWhileOpen"></p>
-      </div>
-      <div class="stack tight" id="flight-settings" hidden>
-        <h3 data-t="typeFlights"></h3>
-        <label><span data-t="flightOften"></span><select id="flight-interval"></select></label>
-        <p id="flight-status" class="small" role="status" hidden></p>
-        <p class="small muted" id="flight-left"></p>
-        <div><button type="button" id="flight-disconnect" data-t="flightDisconnect"></button></div>
-      </div>
-
-      <div class="stack tight">
-        <h3 data-t="backupTitle"></h3>
-        <p class="small muted" data-t="backupAbout"></p>
-        <div class="row"><button type="button" id="backup" data-t="backupSave"></button><button type="button" id="restore" data-t="backupRestore"></button><input type="file" id="restore-file" accept=".json,application/json" hidden></div>
-        <div><button type="button" class="primary" id="restore-now" hidden></button></div>
-        <p id="backup-status" class="small" role="status" hidden></p>
-      </div>
-
-      <form id="whatsapp" class="stack">
-        <h3 data-t="whatsappTitle"></h3>
-        <p class="small muted" data-t="waTogether"></p>
-        <div id="connected" class="row spread" hidden><p class="good" id="connected-text"></p><div class="row"><button type="button" id="test" data-t="sendTest"></button><button type="button" id="disconnect" data-t="disconnect"></button></div></div>
-        <div id="setup" class="stack">
-          <ol class="steps">
-            <li><span data-t="waStep1"></span><p><a class="button" id="activate" target="_blank" rel="noreferrer" data-t="waOpen"></a></p></li>
-            <li data-t="waStep2"></li>
-            <li><span data-t="waStep3"></span>
-              <div class="stack tight">
-                <label><span data-t="yourNumber"></span><input id="phone" type="tel" placeholder="912 345 678" autocomplete="off"></label>
-                <label><span data-t="apiKey"></span><input id="apikey" autocomplete="off" inputmode="numeric"></label>
-                <button class="primary" id="connect-now" data-t="connectAndTest"></button>
-              </div>
-            </li>
-          </ol>
-          <p class="small muted"><span data-t="whatsappAbout"></span> <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" data-t="whatsappSteps"></a></p>
-        </div>
-        <p id="whatsapp-status" role="status" class="small" hidden></p>
-      </form>
-    </div>
-  </dialog>
   <script type="module" src="dashboard/main.js"></script>
 </body>
 </html>

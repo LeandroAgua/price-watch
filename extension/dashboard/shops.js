@@ -20,6 +20,9 @@ const HAS = {
   products: (site) => site.goods || !isSearched(site.group),
 };
 
+/** A shop with a bit of everything counts too. */
+const sells = (site, type) => typeOf(site) === type || !!site.list?.sells.includes(type);
+
 function homeOf(site) {
   if (state.tab === "homes") return site.homes || site.home;
   return (!isSearched() && site.goods) || site.home;
@@ -35,7 +38,8 @@ const siteLink = (site, count = 0, tagged = false) =>
 export function drawShops() {
   const searched = isSearched();
   const kind = searched ? state.tab : "products"; // flights are not a shop
-  const sites = SITES.filter(HAS[kind]);
+  const { type } = state;
+  const sites = SITES.filter((site) => HAS[kind](site) && (!type || sells(site, type)));
   const many = !searched && sites.length > FEW_SHOPS;
   const query = many ? $("search-shops").value.trim() : "";
   $("search-shops").hidden = !many;
@@ -50,6 +54,10 @@ export function drawShops() {
   }
   sites.sort((a, b) => a.name.localeCompare(b.name));
   if (searched) return redraw($("shops"), el("div", { className: GRID.className }, ...sites.map(row)));
+  if (type) {
+    sites.sort((a, b) => (typeOf(b) === type) - (typeOf(a) === type)); // the specialists first
+    return redraw($("shops"), shortList("shops:" + type, sites, row, GRID));
+  }
   const groups = groupSites(sites);
   if (followed.length) groups.unshift({ key: "followed", items: followed.map(({ site }) => site) });
   const describe = ({ key, items }) => {

@@ -7,9 +7,10 @@ import { load } from "../lib/storage.js";
 import { call } from "../ui/call.js";
 import { $, el, redraw } from "../ui/dom.js";
 import { isChoosing } from "./choose.js";
-import { itemsOf, state, TABS } from "./state.js";
+import { TABS } from "./sections.js";
+import { itemsOf, state } from "./state.js";
 
-// Checking everything in a tab now, and how it goes.
+// Checking everything in a section now, and how it goes.
 
 const NONE = { left: [], all: [] };
 let checks = NONE; // the pages being checked, because you asked
@@ -18,24 +19,28 @@ const done = new Set(); // the tabs where a check of everything has just ended
 export const forgetCheck = (tab) => done.delete(tab);
 export const loadChecks = async () => (checks = (await chrome.storage.session.get("checks")).checks ?? NONE);
 
-const pagesOf = (tab) => itemsOf(tab).flatMap((item) => item.offers);
+const pagesOf = (tab, type) => itemsOf(tab, type).flatMap((item) => item.offers);
+const pagesHere = () => pagesOf(state.tab, state.type);
 
-/** How the check goes in one tab. */
-function progress(tab) {
-  const ids = new Set(pagesOf(tab).map((o) => o.id));
+/** How the check of these pages goes. */
+function progress(pages) {
+  const ids = new Set(pages.map((o) => o.id));
   const count = (list) => list.filter((id) => ids.has(id)).length;
   return { left: count(checks.left), total: count(checks.all) };
 }
 
 export function noteChecks(now = NONE) {
-  const before = TABS.filter((tab) => progress(tab).left);
+  const before = TABS.filter((tab) => progress(pagesOf(tab)).left);
   checks = now;
-  for (const tab of before) if (!progress(tab).left && progress(tab).total) done.add(tab); // and not stopped
+  for (const tab of before) {
+    const { left, total } = progress(pagesOf(tab));
+    if (!left && total) done.add(tab); // and not stopped
+  }
   drawChecks();
 }
 
-/** The pages of this tab that can be checked, and those that failed or are paused. */
-const checkable = () => pagesOf(state.tab).filter(canCheck);
+/** The pages of this section that can be checked, and those that failed or are paused. */
+const checkable = () => pagesHere().filter(canCheck);
 const failed = () => checkable().filter((o) => o.error || isPaused(state.paused, o.url));
 
 async function checkPages(pages) {
@@ -57,14 +62,14 @@ $("check-all").onclick = () => checkPages(checkable());
 /** One line: how the check goes, or what failed, with the button for it. */
 export function drawChecks() {
   const n = failed().length;
-  const { left, total } = progress(state.tab);
+  const { left, total } = progress(pagesHere());
   $("check-all").hidden = isChoosing() || !checkable().length;
   $("check-all").disabled = left > 0;
-  $("checks").hidden = !(left || n || done.has(state.tab));
+  $("checks").hidden = !(left || n || (total && done.has(state.tab)));
   if ($("checks").hidden) return;
   const button = (key, onclick) => el("button", { type: "button", className: "text", "data-key": key, textContent: t(key), onclick });
   if (left) {
-    const stop = () => call("stopChecks", { ids: pagesOf(state.tab).map((o) => o.id) });
+    const stop = () => call("stopChecks", { ids: pagesHere().map((o) => o.id) });
     redraw($("checks"), t("checkingMany", { n: total - left + 1, total }), button("stop", stop));
   } else if (n) {
     const problem = el("span", { className: "error", textContent: `! ${t(n === 1 ? "failedOne" : "failedMany", { n })}` });

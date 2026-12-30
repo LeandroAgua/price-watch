@@ -31,7 +31,7 @@ export async function run(filters, news = []) {
   button.disabled = true;
   message(t("searchingSites", { n: plan(filters).filter((p) => p.url).length }));
   output.replaceChildren(waitingCards());
-  if (matchMedia("(max-width: 860px)").matches) output.scrollIntoView({ block: "start" }); // the filters are above, not beside
+  if (matchMedia("(max-width: 1080px)").matches) output.scrollIntoView({ block: "start" }); // the filters are above, not beside
   try {
     const found = await call("search", { filters });
     view.last[kind] = { ...found, news: new Set(news), page: 1, shown: FIRST, sort: view.last[kind]?.sort ?? "sortSites" };

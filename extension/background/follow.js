@@ -1,8 +1,9 @@
 import { AppError } from "../lib/errors.js";
 import { checkedFlight, flightUrl } from "../lib/flights/trip.js";
+import { stationIn } from "../lib/fuel/stations.js";
 import { itemKey, offersOf, setTarget } from "../lib/items.js";
 import { isPaused } from "../lib/pauses.js";
-import { cleanUrl, FLIGHTS, siteFor } from "../lib/sites.js";
+import { cleanUrl, FLIGHTS, FUEL, siteFor } from "../lib/sites.js";
 import { load, remember, remembered, save } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
 import { addAlerts, sendPending } from "./alerts.js";
@@ -23,7 +24,7 @@ function parseTarget(target) {
   return value;
 }
 
-/** What to follow: a page, or a flight by its route and dates. */
+/** What to follow: a page, a fuel station, or a flight by its route and dates. */
 function wantedPage({ url, flight }) {
   if (flight) {
     const checked = checkedFlight(flight);
@@ -31,7 +32,9 @@ function wantedPage({ url, flight }) {
   }
   const clean = cleanUrl(url);
   if (siteFor(clean) === FLIGHTS) throw new AppError("useFlightForm");
-  return { url: clean, more: {}, read: (open) => readForUser(clean, open) };
+  const isFuel = siteFor(clean) === FUEL;
+  if (isFuel && !stationIn(clean)) throw new AppError("useFuelForm");
+  return { url: clean, more: isFuel ? { kind: "fuel" } : {}, read: (open) => readForUser(clean, open) };
 }
 
 /** The price of a page, before you follow it. A flight you asked for a moment ago does not use another check. */

@@ -16,6 +16,10 @@ export function money(value, currency = "EUR", options = {}) {
   }
 }
 
+/** The price of an item, or another value written the same way. At the pump, prices have three decimals. */
+export const priceText = ({ kind, price, currency }, value = price) =>
+  money(value, currency, kind === "fuel" ? { minimumFractionDigits: 3 } : {});
+
 /** "184 €" and not "184,00 €". */
 export const shortMoney = (value, currency) => money(value, currency, { trailingZeroDisplay: "stripIfInteger" });
 

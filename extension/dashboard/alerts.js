@@ -5,9 +5,9 @@ import { tabOf } from "../lib/items.js";
 import { FLIGHTS, siteFor } from "../lib/sites.js";
 import { load } from "../lib/storage.js";
 import { $, el, link, note } from "../ui/dom.js";
-import { isFinding, state } from "./state.js";
+import { isFinding, itemsHere, state } from "./state.js";
 
-// The latest alerts of the open tab.
+// The latest alerts of the open section.
 
 const FEW_ALERTS = 4;
 let all = false;
@@ -18,6 +18,12 @@ function tabOfAlert({ tab, url }) {
   if (!url) return "products";
   const kind = siteFor(url) === FLIGHTS ? "flight" : "product";
   return tabOf(state.pages.find((page) => page.url === url) ?? { url, kind });
+}
+
+/** In one type of product, only the alerts of what you follow there. */
+function isHere(alert) {
+  if (tabOfAlert(alert) !== state.tab) return false;
+  return !state.type || itemsHere().some(({ offers }) => offers.some((offer) => offer.url === alert.url));
 }
 
 function problemOf({ whatsapp, error }) {
@@ -37,7 +43,7 @@ function alertRow(alert) {
 }
 
 export async function renderAlerts() {
-  const alerts = (await load("alerts", [])).filter((alert) => tabOfAlert(alert) === state.tab);
+  const alerts = (await load("alerts", [])).filter(isHere);
   $("alerts-section").hidden = !alerts.length || isFinding();
   $("more-alerts").hidden = all || alerts.length <= FEW_ALERTS;
   $("alerts").replaceChildren(...alerts.slice(0, all ? undefined : FEW_ALERTS).map(alertRow));

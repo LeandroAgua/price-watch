@@ -1,3 +1,4 @@
+import { itemType } from "../lib/groups.js";
 import { t } from "../lib/i18n.js";
 import { itemKey, tabOf } from "../lib/items.js";
 import { FLIGHTS, pastedUrl, siteFor } from "../lib/sites.js";
@@ -5,8 +6,8 @@ import { call } from "../ui/call.js";
 import { $, showText } from "../ui/dom.js";
 import { trackForm } from "../ui/follow.js";
 import { openDetail } from "./detail/detail.js";
-import { setView, state } from "./state.js";
-import { openTab } from "./tabs.js";
+import { openSection } from "./open.js";
+import { sectionId, setView, state } from "./state.js";
 
 // Following a page by its address.
 
@@ -29,7 +30,8 @@ function followed(watch) {
   $("add-form").hidden = true;
   $("url").value = "";
   setView(tab, "following");
-  openTab(tab); // a home or a car goes to its own tab, wherever you pasted it
+  // It goes to its own section, wherever you pasted it.
+  openSection(state.type && state.type === itemType(watch) ? sectionId() : tab);
   status(t(state.items.some((item) => item.key === itemKey(watch)) ? "joinedItem" : "followed"));
 }
 

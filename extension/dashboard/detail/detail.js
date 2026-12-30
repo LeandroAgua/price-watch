@@ -1,7 +1,7 @@
 import { priceLevel, trend } from "../../lib/engine.js";
 import { isOver } from "../../lib/flights/trip.js";
 import { legText, peopleText } from "../../lib/flights/words.js";
-import { currencySymbol, money } from "../../lib/format.js";
+import { currencySymbol, money, priceText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { itemKey, tabOf, toItems } from "../../lib/items.js";
 import { pausedUntil } from "../../lib/pauses.js";
@@ -52,8 +52,8 @@ function oneField({ label, button, output, save, done, primary, ...props }) {
     el("label", { className: "grow" }, el("span", { textContent: label }), field), send);
 }
 
-const targetForm = ({ id, target, currency }, output) => oneField({
-  type: "number", min: 0.01, step: 0.01, value: target ?? "", placeholder: t("lowestPlaceholder"), primary: true, output,
+const targetForm = ({ id, kind, target, currency }, output) => oneField({
+  type: "number", min: 0.01, step: kind === "fuel" ? 0.001 : 0.01, value: target ?? "", placeholder: t("lowestPlaceholder"), primary: true, output,
   label: t("alertAt", { symbol: currencySymbol(currency) }), button: t("save"),
   save: async (value) => {
     await call("update", { id, target: value });
@@ -114,7 +114,7 @@ function header(item, output) {
       el("h2", { className: "title", textContent: item.title }),
       cross(t("close"), () => dialog.close(), "close")),
     el("div", { className: "row" },
-      el("p", { className: "price big", textContent: money(item.price, item.currency) }),
+      el("p", { className: "price big", textContent: priceText(item) }),
       level !== "same" && levelTag(level, trend(item, now).ratio),
       adults > 1 && el("span", { className: "small muted", textContent: t("totalFor", { people: peopleText(adults) }) })),
     output);
@@ -147,6 +147,8 @@ export async function openDetail(id) {
     drawShops = shopsDrawer(list, output);
     shops = [list, undo, secondHand(item, !dialog.open)];
     drawShops(item);
+  } else if (item.fuel) {
+    shops = [el("p", { className: "small" }, [item.fuel.brand, item.fuel.address].filter(Boolean).join(" · "), " · ", link(item.url, t("openMap"))), undo];
   } else shops = [el("p", { className: "small" }, link(item.url, t("flightOpenGoogle"))), item.flight && flightBlock(item), undo];
   open = { key: item.key, ids: idsOf(item), drawShops };
 

@@ -5,6 +5,7 @@ export { check } from "./checks.js";
 export { checkMany, stopChecks } from "./check-many.js";
 export { connectFlights, dates, sellers } from "./flights.js";
 export { preview, remove, restore, track, update } from "./follow.js";
+export { stations } from "./fuel.js";
 export { confirmSame, find } from "./same-product.js";
 export { removeSearch, saveSearch, search, seenSearch } from "./searches.js";
 export { secondHand } from "./secondhand.js";

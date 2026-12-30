@@ -29,6 +29,7 @@ export async function applyReading(watch, reading, watches = {}) {
   watch.name = reading.title;
   for (const key of TRAITS) watch[key] = reading[key] ?? watch[key];
   if (reading.fare) watch.fare = reading.fare;
+  if (reading.fuel) watch.fuel = reading.fuel;
   if (reading.photo) watch.photo = reading.photo;
   const nextCheck = nextCheckOf(watch, await load("settings", {}), now);
   Object.assign(watch, { rules: RULES, lastChecked: now, nextCheck, failures: 0, error: null });

@@ -11,10 +11,11 @@ import { groupBy } from "./text.js";
 // record ("watch") with its own history; those of the same item share `item`.
 
 export const itemKey = (watch) => watch.item ?? watch.id;
-/** Products, homes, cars and flights are shown apart. */
+/** Products, homes, cars, flights and fuel are shown apart. */
 export function tabOf(watch) {
   if (watch.kind === "flight") return "flights";
   const { group, homes } = siteFor(watch.url);
+  if (group === "fuel") return "fuel";
   if (watch.home || group === "homes") return "homes";
   // A site that has homes too sells anything: there, a car is what has a year or kilometres.
   return watch.car || (group === "cars" && (!homes || watch.km || watch.year)) ? "cars" : "products";

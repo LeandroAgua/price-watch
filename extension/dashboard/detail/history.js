@@ -1,4 +1,4 @@
-import { dateTime, money } from "../../lib/format.js";
+import { dateTime, priceText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { priceChart } from "../../ui/charts/price.js";
 import { el } from "../../ui/dom.js";
@@ -12,23 +12,23 @@ export const foldAll = () => unfolded.clear();
 export const folded = (key, title, content) =>
   foldable(el("summary", { textContent: title }), content, { open: unfolded.has(key), onToggle: (open) => unfolded[open ? "add" : "delete"](key) });
 
-function historyRows({ history, currency }) {
+function historyRows(record) {
+  const { history } = record;
   return history.map(({ t: time, p }, i) => {
     const change = i ? p - history[i - 1].p : null;
-    const text = change == null ? t("firstPrice") : (change > 0 ? "+" : "−") + money(Math.abs(change), currency);
+    const text = change == null ? t("firstPrice") : (change > 0 ? "+" : "−") + priceText(record, Math.abs(change));
     return el("tr", {},
       el("td", { textContent: dateTime(time) }),
-      el("td", { className: "num price", textContent: money(p, currency) }),
+      el("td", { className: "num price", textContent: priceText(record, p) }),
       el("td", { className: "num muted", textContent: text }));
   }).reverse();
 }
 
 /** The graph, and the list of every price below it. */
 export function chartOf(record, end, target) {
-  const { history, currency } = record;
   const chart = el("div");
-  priceChart(chart, { history, end, currency, target });
-  return el("div", { className: "stack tight" }, chart, history.length > 1 && el("details", { className: "small" },
+  priceChart(chart, record, { end, target });
+  return el("div", { className: "stack tight" }, chart, record.history.length > 1 && el("details", { className: "small" },
     el("summary", { textContent: t("allPrices") }),
     el("table", {}, el("tbody", {}, ...historyRows(record)))));
 }

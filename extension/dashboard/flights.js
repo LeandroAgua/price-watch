@@ -62,7 +62,7 @@ $("flight-setup").onsubmit = (event) => {
     $("flight-from").focus();
   }, t("flightConnected"));
 };
-$("flight-change").onclick = () => openSettings();
+$("flight-change").onclick = () => openSettings("flight-settings");
 $("flight-interval").onchange = () => act($("flight-interval"), $("flight-status"), async () => {
   await call("saveInterval", { minutes: Number($("flight-interval").value), flights: true });
   await renderFlights();
