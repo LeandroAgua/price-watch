@@ -2,6 +2,10 @@
 
 A Chrome extension that follows the prices of products, homes, used cars and flights in Portugal. It keeps the price history and sends alerts on WhatsApp. No server: everything stays in your Chrome.
 
+![PriceWatch following a new product, then showing the price history of a product and of a flight](docs/demo.gif)
+
+*Demo with made-up products and prices.*
+
 ## Features
 
 - **Products:** paste the address of a product, or click PriceWatch on its page. The same product in several shops becomes one item with the best price.
