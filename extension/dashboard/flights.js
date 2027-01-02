@@ -18,6 +18,8 @@ import { openSettings } from "./settings/settings.js";
 const MOST_PEOPLE = 9;
 const PLACES = ["flight-from", "flight-to"];
 const DAYS = ["flight-departure", "flight-back"];
+const HOURS = { "flight-leaves": "flightLeavesWhen", "flight-returns": "flightReturnsWhen" };
+const TIME_NAMES = { "": "anyTime", morning: "morning", afternoon: "afternoon", evening: "evening" };
 const status = (text, isError) => showText($("flight-message"), text, isError);
 
 // ---------- what does not change with each search ----------
@@ -28,7 +30,14 @@ function fillForm() {
   for (const id of PLACES) $(id).placeholder = t("flightPlace");
   for (const id of DAYS) Object.assign($(id), { min: isoDay(new Date()), max: lastDay() });
   for (const name of ["title", "aria-label"]) $("flight-swap").setAttribute(name, t("swap"));
-  const people = $("flight-adults").value || "1"; // drawn again when the language changes
+  for (const [id, label] of Object.entries(HOURS)) {
+    const time = $(id).value; // drawn again when the language changes
+    $(id).replaceChildren(...Object.entries(TIME_NAMES).map(([value, text]) => option(value, t(text))));
+    $(id).value = time;
+    $(id).setAttribute("aria-label", t(label));
+    $(id).title = t("timesAbout");
+  }
+  const people = $("flight-adults").value || "1";
   $("flight-adults").replaceChildren(...Array.from({ length: MOST_PEOPLE }, (_, i) => option(i + 1, peopleText(i + 1))));
   $("flight-adults").value = people;
   $("flight-adults").setAttribute("aria-label", t("flightAdults"));
@@ -101,6 +110,7 @@ $("flight").onsubmit = (event) => {
   askPrice({
     to, from, departure: $("flight-departure").value, back: $("flight-back").disabled ? "" : $("flight-back").value,
     adults: Number($("flight-adults").value), direct: $("flight-direct").checked,
+    leaves: $("flight-leaves").value, returns: $("flight-returns").value,
   });
 };
 
@@ -116,6 +126,8 @@ export function searchFlight(flight) {
   setOneWay(!flight.back);
   $("flight-adults").value = flight.adults;
   $("flight-direct").checked = flight.direct;
+  $("flight-leaves").value = flight.leaves ?? "";
+  $("flight-returns").value = flight.returns ?? "";
   $("flight-side").scrollIntoView({ block: "start" });
   askPrice(flight);
 }

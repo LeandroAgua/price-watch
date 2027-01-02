@@ -30,7 +30,7 @@ function countItems() {
   return counts;
 }
 
-function row(section, count, extra) {
+function row(section, count) {
   return el("button", {
     type: "button", className: "section", "data-key": "section:" + section.id, ...(isOpen(section) && { "aria-current": "page" }),
     onclick: () => {
@@ -38,17 +38,17 @@ function row(section, count, extra) {
       openMenu(false);
       openSection(section.id);
     },
-  }, el("span", { className: "grow", textContent: t(section.text) }, extra && el("span", { className: "small muted", textContent: ` · ${extra}` })),
+  }, el("span", { className: "grow", textContent: t(section.text) }),
   count > 0 && el("span", { className: "count", textContent: count }));
 }
 
-/** The ones you follow first, the biggest at the top. The one that is open always shows. */
-function inOrder(sections, counts, most) {
+/** The ones you follow first, the biggest at the top. The open one always shows, and only moves up if it would be hidden. */
+function inOrder(sections, counts, most, visible) {
   const size = (section) => counts.get(section.id) ?? 0;
   const sorted = [...sections].sort((a, b) => size(b) - size(a));
   const first = Math.min(most, sorted.filter(size).length || TO_START);
   const open = sorted.findIndex(isOpen);
-  if (open < first) return { sorted, first };
+  if (open < Math.max(first, visible)) return { sorted, first };
   sorted.splice(first, 0, ...sorted.splice(open, 1));
   return { sorted, first: first + 1 };
 }
@@ -56,8 +56,9 @@ function inOrder(sections, counts, most) {
 function typesOf(parent, counts) {
   const types = SECTIONS.filter((section) => section.parent === parent.id);
   if (!types.length) return null;
-  const { sorted, first } = inOrder(types, counts, MOST);
-  return typeList("types:" + parent.id, sorted, first, (section) => row(section, counts.get(section.id)));
+  const key = "types:" + parent.id;
+  const { sorted, first } = inOrder(types, counts, MOST, shown.get(key) ?? 0);
+  return typeList(key, sorted, first, (section) => row(section, counts.get(section.id)));
 }
 
 /** Opens a few more each time, and closes again so the tabs below are never far. */
@@ -76,8 +77,17 @@ function typeList(key, sections, first, draw) {
 function foundTypes(query, counts) {
   const found = SECTIONS.filter((section) => matches(query, t(section.text)));
   if (!found.length) return note(t("foundNone", { query }));
-  const draw = (section) => row(section, counts.get(section.id), section.parent && t(sectionOf(section.parent).text));
+  const draw = (section) => row(section, counts.get(section.id));
   return shortList("types?" + query, found, draw, { first: MOST_FOUND, className: "types-found" });
+}
+
+let lastOpen = null;
+const scrollToOpen = () => $("sections").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+/** Only when another section opens: until then you may be looking at another part of the list. */
+function showOpen() {
+  const open = state.page ?? sectionId();
+  if (open !== lastOpen) scrollToOpen();
+  lastOpen = open;
 }
 
 export function drawSidebar() {
@@ -89,14 +99,23 @@ export function drawSidebar() {
   for (const name of Object.keys(PAGE_NAMES)) $("tab-" + name).toggleAttribute("aria-current", name === state.page);
   $("here").textContent = t(PAGE_NAMES[state.page] ?? sectionOf(sectionId()).text);
   $("menu").textContent = `☰ ${$("here").textContent}`;
+  showOpen();
 }
 
 /** On a small screen the list opens over the page. */
 export function openMenu(on) {
   $("sidebar").classList.toggle("open", on);
   $("menu").setAttribute("aria-expanded", on);
+  if (on) scrollToOpen();
 }
-$("menu").onclick = () => openMenu(!$("sidebar").classList.contains("open"));
+const isMenuOpen = () => $("sidebar").classList.contains("open");
+document.addEventListener("click", ({ target }) => isMenuOpen() && target.isConnected && !$("sidebar").contains(target) && openMenu(false));
+document.addEventListener("keydown", ({ key }) => {
+  if (key !== "Escape" || !isMenuOpen()) return;
+  openMenu(false);
+  $("menu").focus();
+});
+$("menu").onclick = () => openMenu(!isMenuOpen());
 
 $("search-types").oninput = drawSidebar;
 $("search-types").onkeydown = ({ key }) => {

@@ -1,7 +1,7 @@
 import { AppError, BlockedError } from "../errors.js";
 import { DAY, isDay, isoDay } from "../time.js";
 import { startRequest } from "../web/meter.js";
-import { checkedFlight, flightTitle, MAX_DAYS_AHEAD } from "./trip.js";
+import { checkedFlight, flightTitle, isAtTime, MAX_DAYS_AHEAD, TIMES, timesOf } from "./trip.js";
 import { carriersOf } from "./words.js";
 
 // Flight sites don't let programs read their searches, so prices come from Ignav,
@@ -60,8 +60,12 @@ const needKey = (key) => {
   if (!key) throw new AppError("errNoFlightKey");
 };
 
+const hours = (time) => ({ earliest_hour: TIMES[time][0], latest_hour: TIMES[time][1] });
 /** The part of every question that says which trip. */
-const route = ({ from, to, adults, direct }) => ({ origin: from, destination: to, adults, market: "PT", ...(direct && { max_stops: 0 }) });
+const route = ({ from, to, adults, direct, leaves, returns }) => ({
+  origin: from, destination: to, adults, market: "PT", ...(direct && { max_stops: 0 }),
+  ...(leaves && { departure_time_range: hours(leaves) }), ...(returns && { return_time_range: hours(returns) }),
+});
 
 export function cleanFlightKey(text) {
   const key = String(text ?? "").trim();
@@ -121,8 +125,10 @@ function worthKeeping(options) {
 
 /** The confirmed trips, with the price of the cheapest. Estimates are left out: they would raise false alerts. */
 export function readFares(data, flight) {
-  const trips = (data.itineraries ?? []).filter((i) => i.price?.amount > 0 && i.outbound?.segments?.length && (!flight.back || i.inbound?.segments?.length));
-  if (!trips.length) throw new AppError("errNoFlights");
+  const { leaves, returns } = timesOf(flight);
+  const good = (trip, time) => trip?.segments?.length && isAtTime(trip.segments[0].departure_time_local, time);
+  const trips = (data.itineraries ?? []).filter((i) => i.price?.amount > 0 && good(i.outbound, leaves) && (!flight.back || good(i.inbound, returns)));
+  if (!trips.length) throw new AppError(leaves || returns ? "errNoFlightsThen" : "errNoFlights");
   const sure = trips.filter((i) => i.price.status === "verified");
   if (!sure.length) throw new AppError("errOnlyEstimates");
   const all = optionsOf(sure, flight);

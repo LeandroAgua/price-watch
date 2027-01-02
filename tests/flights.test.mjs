@@ -5,10 +5,11 @@ import { BlockedError } from "../extension/lib/errors.js";
 import { placeCode, placeName, placeOptions } from "../extension/lib/flights/places.js";
 import { datesAround, daysLeft, findDates, findSellers, readDates, readFares, readFlight, readSellers, testKey } from "../extension/lib/flights/service.js";
 import { FLIGHTS, siteFor } from "../extension/lib/sites.js";
-import { checkedFlight, flightTitle, flightUrl, isOver } from "../extension/lib/flights/trip.js";
+import { checkedFlight, flightTitle, flightUrl, isAtTime, isOver, TIMES } from "../extension/lib/flights/trip.js";
 import { flightAbout, legShort, legText, timeText } from "../extension/lib/flights/words.js";
 import { setLanguage } from "../extension/lib/i18n.js";
 import { LANGUAGES } from "../extension/lib/i18n.js";
+import { makeBackup, readBackup } from "../extension/lib/backup.js";
 import { count } from "../extension/lib/stats.js";
 import { read, at } from "./helpers.mjs";
 
@@ -164,4 +165,47 @@ test("cheaper dates: the days around yours, never in the past nor too far ahead"
   assert.equal(sent.max_stops, 0);
   assert.equal((Date.parse(sent.departure_date_range.end) - Date.parse(sent.departure_date_range.start)) / 86_400_000, 30);
   assert.equal(used, 1);
+});
+
+test("the time of day covers every hour once, and nothing else is accepted", () => {
+  const at = (hour) => Object.keys(TIMES).filter((time) => isAtTime(`2027-03-12T${String(hour).padStart(2, "0")}:59:00`, time));
+  assert.deepEqual([0, 11, 12, 17, 18, 23].map(at), [["morning"], ["morning"], ["afternoon"], ["afternoon"], ["evening"], ["evening"]]);
+  for (let hour = 0; hour < 24; hour++) assert.equal(at(hour).length, 1);
+  assert.deepEqual(checkedFlight({ ...TRIP, leaves: "morning", returns: "evening" }, NOW), { ...TRIP, leaves: "morning", returns: "evening" });
+  assert.deepEqual(checkedFlight({ ...TRIP, leaves: "", returns: "toString" }, NOW), TRIP);
+  assert.deepEqual(checkedFlight({ ...TRIP, back: "", returns: "evening" }, NOW), { ...TRIP, back: null }); // one way
+});
+
+test("flights at other times are left out, in each direction", () => {
+  const data = { itineraries: [RYANAIR, TRANSAVIA] }; // out at 19:20 and 13:50, back at 17:10 and 11:20
+  const price = (times) => readFares(data, { ...TRIP, ...times }).price;
+  assert.deepEqual([price({}), price({ leaves: "evening" }), price({ leaves: "afternoon" }), price({ returns: "morning" })], [91.98, 91.98, 120, 120]);
+  assert.throws(() => price({ leaves: "morning" }), { key: "errNoFlightsThen" });
+  assert.throws(() => price({ leaves: "evening", returns: "morning" }), { key: "errNoFlightsThen" });
+});
+
+test("the same trip at another time is another flight, and its name says when", () => {
+  const morning = { ...TRIP, leaves: "morning" };
+  const all = [TRIP, morning, { ...TRIP, returns: "morning" }, { ...morning, returns: "evening" }];
+  assert.equal(new Set(all.map(flightUrl)).size, 4);
+  for (const one of all) assert.equal(siteFor(flightUrl(one)), FLIGHTS);
+  assert.equal(flightTitle(morning), "Lisbon ⇄ Paris · 12 Mar – 19 Mar 2027 · leaves in the morning");
+  setLanguage("pt");
+  assert.match(flightTitle(all[3]), / · ida de manhã, volta à noite$/);
+  setLanguage("en");
+});
+
+test("the time is asked to the service, also for the days around, and stays in a copy", async (t) => {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const flight = { ...TRIP, departure: day(60), back: day(67), leaves: "morning", returns: "evening" };
+  const asked = t.mock.method(globalThis, "fetch", async () => Response.json({ itineraries: [], dates: [] }));
+  await assert.rejects(readFlight(flight, "key"), { key: "errNoFlightsThen" });
+  await findDates(flight, "key");
+  for (const { arguments: [, { body }] } of asked.mock.calls) {
+    const { departure_time_range: out, return_time_range: back } = JSON.parse(body);
+    assert.deepEqual([out, back], [{ earliest_hour: 0, latest_hour: 11 }, { earliest_hour: 18, latest_hour: 23 }]);
+  }
+  const { fare } = readFares({ itineraries: [RYANAIR] }, TRIP);
+  const watch = { id: "f", kind: "flight", url: flightUrl(flight), title: "x", price: 90, currency: "EUR", history: [{ t: 1, p: 90 }], flight, fare };
+  assert.deepEqual(readBackup(makeBackup({ watches: { f: watch } }, 1)).watches.f.flight, flight);
 });

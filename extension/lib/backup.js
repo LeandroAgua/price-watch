@@ -7,6 +7,7 @@ import { cleanPhoto } from "./photos.js";
 import { cleanFilters, searchKey } from "./search/filters.js";
 import { cleanPaces } from "./paces.js";
 import { cleanUrl, FUEL, siteFor } from "./sites.js";
+import { timesOf } from "./flights/trip.js";
 import { isDay } from "./time.js";
 
 // A copy of what you follow, in a file you keep. Pure functions, so they are easy to test.
@@ -41,7 +42,7 @@ function readFlight({ flight, fare }) {
   if (!isObject(fare) || !isTrip({ price: 1, legs: fare.legs })) return null;
   const options = Array.isArray(fare.options) && fare.options.every(isTrip) ? fare.options : undefined;
   const usual = isObject(fare.usual) && isPrice(fare.usual.low) && isPrice(fare.usual.high) ? fare.usual : null;
-  return { flight: { from, to, departure, back: back || null, adults, direct: !!direct }, fare: { v: options && fare.v, legs: fare.legs, options, usual } };
+  return { flight: { from, to, departure, back: back || null, adults, direct: !!direct, ...timesOf(flight) }, fare: { v: options && fare.v, legs: fare.legs, options, usual } };
 }
 
 function readFuel({ url, fuel }) {
