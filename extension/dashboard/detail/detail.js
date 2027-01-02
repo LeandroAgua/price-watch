@@ -10,7 +10,7 @@ import { load } from "../../lib/storage.js";
 import { act, call } from "../../ui/call.js";
 import { needsYou, stateOf } from "../../ui/card.js";
 import { $, cross, el, findKey, focusedKey, link, note, showText } from "../../ui/dom.js";
-import { dateFinder, flightOptions } from "../../ui/flights.js";
+import { dateFinder, fillTimes, flightOptions } from "../../ui/flights.js";
 import { photoBox, productPhoto } from "../../ui/photo.js";
 import { checked, levelTag } from "../../ui/tags.js";
 import { allowedUrl } from "../add.js";
@@ -94,14 +94,43 @@ function actions(item, output) {
   return el("div", { className: "row" }, !item.offers.every((o) => siteFor(o.url).refuses) && check, remove, !several && el("span", { className: "small muted" }, checked(item.lastChecked)));
 }
 
+/** The time of day of a flight. Saving asks for the new price, so it only works after you change something. */
+function timesForm({ id, flight }, output) {
+  const now = { leaves: flight.leaves ?? "", returns: flight.returns ?? "" };
+  const pick = (leg, label) => fillTimes(el("select", { "data-key": "time:" + leg, onchange: noteChange }), label, now[leg]);
+  const save = el("button", { className: "primary", textContent: t("save"), disabled: true });
+  const about = note(t("timesRestart"), "muted", { hidden: true });
+  function noteChange() {
+    const changed = leaves.value !== now.leaves || returns.value !== now.returns;
+    save.disabled = !changed;
+    about.hidden = !changed;
+  }
+  const leaves = pick("leaves", "flightLeavesWhen");
+  const returns = pick("returns", "flightReturnsWhen");
+  const onsubmit = (event) => {
+    event.preventDefault();
+    act(save, output, async () => {
+      await call("changeTimes", { id, leaves: leaves.value, returns: returns.value });
+      await openDetail(id);
+    });
+  };
+  const field = (select, text) => el("label", { className: "grow" }, el("span", { textContent: t(text) }), select);
+  return el("form", { className: "stack tight times", onsubmit },
+    el("div", { className: "row end" }, field(leaves, "flightLeavesWhen"), flight.back && field(returns, "flightReturnsWhen"), save),
+    about);
+}
+
 /** The flights you can choose from, and what this route usually costs. */
-function flightBlock({ id, url, flight, fare, currency, price }) {
+function flightBlock(item, output) {
+  const { id, url, flight, fare, currency, price } = item;
+  const over = isOver({ kind: "flight", flight });
   const { options, legs, usual } = fare;
   const legRow = (leg, i) => el("p", {}, el("span", { className: "small muted", textContent: t(i ? "flightReturns" : "flightLeaves") }), el("br"), legText(leg));
   return el("div", { className: "stack tight" },
+    !over && timesForm(item, output),
     ...(options ? [flightOptions(id, fare, currency, { first: 5, shown, url, flight })] : [note(t("optionsLater")), ...legs.map(legRow)]),
     usual && note(t("flightUsual", { low: money(usual.low, currency), high: money(usual.high, currency) })),
-    !isOver({ kind: "flight", flight }) && dateFinder(flight, price, searchFlight));
+    !over && dateFinder(flight, price, searchFlight));
 }
 
 function header(item, output) {
@@ -148,7 +177,7 @@ export async function openDetail(id) {
     drawShops(item);
   } else if (item.fuel) {
     shops = [el("p", { className: "small" }, [item.fuel.brand, item.fuel.address].filter(Boolean).join(" · "), " · ", link(item.url, t("openMap"))), undo];
-  } else shops = [el("p", { className: "small" }, link(item.url, t("flightOpenGoogle"))), item.flight && flightBlock(item), undo];
+  } else shops = [el("p", { className: "small" }, link(item.url, t("flightOpenGoogle"))), item.flight && flightBlock(item, output), undo];
   open = { key: item.key, ids: idsOf(item), drawShops };
 
   // With several shops, the graph has the lowest price among them.

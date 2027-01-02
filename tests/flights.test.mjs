@@ -5,9 +5,9 @@ import { BlockedError } from "../extension/lib/errors.js";
 import { placeCode, placeName, placeOptions } from "../extension/lib/flights/places.js";
 import { datesAround, daysLeft, findDates, findSellers, readDates, readFares, readFlight, readSellers, testKey } from "../extension/lib/flights/service.js";
 import { FLIGHTS, siteFor } from "../extension/lib/sites.js";
-import { checkedFlight, flightTitle, flightUrl, isAtTime, isOver, TIMES } from "../extension/lib/flights/trip.js";
+import { atTimes, checkedFlight, flightTitle, flightUrl, hasOwnTitle, isAtTime, isOver, TIMES } from "../extension/lib/flights/trip.js";
 import { flightAbout, legShort, legText, timeText } from "../extension/lib/flights/words.js";
-import { setLanguage } from "../extension/lib/i18n.js";
+import { language, setLanguage } from "../extension/lib/i18n.js";
 import { LANGUAGES } from "../extension/lib/i18n.js";
 import { makeBackup, readBackup } from "../extension/lib/backup.js";
 import { count } from "../extension/lib/stats.js";
@@ -208,4 +208,16 @@ test("the time is asked to the service, also for the days around, and stays in a
   const { fare } = readFares({ itineraries: [RYANAIR] }, TRIP);
   const watch = { id: "f", kind: "flight", url: flightUrl(flight), title: "x", price: 90, currency: "EUR", history: [{ t: 1, p: 90 }], flight, fare };
   assert.deepEqual(readBackup(makeBackup({ watches: { f: watch } }, 1)).watches.f.flight, flight);
+});
+
+test("another time keeps the trip, and a name you gave", () => {
+  const evening = atTimes({ ...TRIP, leaves: "morning", returns: "morning" }, { leaves: "evening" });
+  assert.deepEqual(checkedFlight(evening, NOW), { ...TRIP, leaves: "evening" });
+  assert.deepEqual(checkedFlight(atTimes(evening, {}), NOW), TRIP);
+  const flight = { ...TRIP, leaves: "morning" };
+  setLanguage("pt");
+  const title = flightTitle(flight);
+  setLanguage("en");
+  assert.deepEqual([{ title, flight }, { title: flightTitle(flight), flight }, { title: "Holidays", flight }].map(hasOwnTitle), [true, true, false]);
+  assert.equal(language(), "en");
 });

@@ -1,6 +1,6 @@
 import { AppError } from "../errors.js";
 import { dateLike } from "../format.js";
-import { t } from "../i18n.js";
+import { inEveryLanguage, t } from "../i18n.js";
 import { DAY, isDay, isoDay } from "../time.js";
 import { placeName } from "./places.js";
 
@@ -60,6 +60,12 @@ export function flightTitle(flight) {
   const dates = [dateLike(departure, sameYear ? SHORT : FULL), back && dateLike(back, FULL)].filter(Boolean).join(" – ");
   return [`${placeName(from)} ${back ? "⇄" : "→"} ${placeName(to)}`, dates, timesText(flight)].filter(Boolean).join(" · ");
 }
+
+/** The same trip at other times of the day. */
+export const atTimes = ({ leaves: _, returns: __, ...trip }, { leaves, returns }) => ({ ...trip, leaves, returns });
+
+/** If you never gave it another name. It may have been followed in another language. */
+export const hasOwnTitle = ({ title, flight }) => inEveryLanguage(() => flightTitle(flight)).includes(title);
 
 const DAYS_SOON = 21;
 /** Fares are fairly flat until about three weeks before the flight, and then move fast. */

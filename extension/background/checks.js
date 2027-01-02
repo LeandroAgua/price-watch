@@ -62,7 +62,7 @@ export async function checkWatch(id, asked = false) {
   await exclusive(async () => {
     const watches = await load("watches", {});
     const watch = watches[id];
-    if (!watch) return; // deleted while we were reading
+    if (watch?.url !== saved.url) return; // removed, or a flight moved to another time, while we were reading
     const events = reading ? await noteReading(watches, watch, reading) : await noteFailure(watches, watch, error, asked);
     await save({ watches });
     await addAlerts(events);
