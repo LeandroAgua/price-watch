@@ -4,7 +4,7 @@ import { legText, peopleText } from "../../lib/flights/words.js";
 import { currencySymbol, money, priceText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { itemKey, tabOf, toItems } from "../../lib/items.js";
-import { pausedUntil } from "../../lib/pauses.js";
+import { problemsOf, problemStory } from "../../lib/problems.js";
 import { siteFor } from "../../lib/sites.js";
 import { load } from "../../lib/storage.js";
 import { act, call } from "../../ui/call.js";
@@ -152,7 +152,7 @@ function header(item, output) {
 function shopsDrawer(node, output) {
   let drawn = "";
   return (item) => {
-    const now = JSON.stringify([item.offers, state.finds[item.key]]);
+    const now = JSON.stringify([item.offers, state.finds[item.key], state.paused]);
     if (now === drawn) return;
     drawn = now;
     keepPlace(() => node.replaceChildren(shopsBlock(item, output)));
@@ -164,7 +164,9 @@ export async function openDetail(id) {
   if (!saved[id]) return;
   state.finds = await load("finds", {});
   const item = toItems(Object.values(saved)).find((one) => one.key === itemKey(saved[id]));
-  const now = stateOf(item, pausedUntil(await load("paused", {}), item.url));
+  const problems = problemsOf(item, (state.paused = await load("paused", {})));
+  const now = stateOf(item, problems);
+  if (now.kind === "bad" && item.offers.length === 1) now.text = problemStory(problems[0]); // with several, each shop says its own
   const output = el("p", { className: "small", hidden: true, role: "status" });
   const undo = undoFor(item.key);
 

@@ -29,6 +29,7 @@ label { display: grid; gap: 4px; } label > span { font-size: 13px; color: var(--
 
 .stack.tight { gap: 8px; } .stack.loose { gap: 24px; } .stack > * { min-width: 0; }
 .top { align-items: flex-start; } .end { align-items: flex-end; } .nowrap { flex-wrap: nowrap; } .grow { flex: 1; min-width: 0; } .right { text-align: right; }
+.problem { display: block; } .problem-row { flex: 1; min-width: 0; display: grid; gap: 1px; text-align: left; padding: 8px 12px; } .problem-row span { overflow-wrap: anywhere; }
 .good { color: var(--good); } .bad { color: var(--bad); }
 .title { font-weight: 600; overflow-wrap: anywhere; } .price.big { font-size: 28px; line-height: 1.25; }
 .lines { white-space: pre-line; overflow-wrap: anywhere; }

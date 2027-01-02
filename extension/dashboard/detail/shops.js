@@ -1,7 +1,7 @@
-import { errorText } from "../../lib/errors.js";
 import { kmText, money } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { canBuy, shopsFor } from "../../lib/items.js";
+import { problemOf, problemStory } from "../../lib/problems.js";
 import { siteFor } from "../../lib/sites.js";
 import { act, call } from "../../ui/call.js";
 import { cross, el, link } from "../../ui/dom.js";
@@ -26,17 +26,16 @@ export function undoFor(key) {
   return undo;
 }
 
-function stateOf(offer, site, several) {
+function stateOf(offer, site) {
   if (site.refuses) return t("notChecked");
-  if (offer.available === false) return t("outOfStock");
-  if (several && offer.error) return errorText(offer.error);
-  return "";
+  return offer.available === false ? t("outOfStock") : "";
 }
 
 /** One shop of an item: its price now, and its history if it ever changed. */
 function offerRow(offer, best, output, several) {
   const site = siteFor(offer.url);
-  const about = stateOf(offer, site, several);
+  const about = stateOf(offer, site);
+  const problem = several && problemOf(offer, state.paused); // with one shop, it is at the top
   const kind = !canBuy(offer) ? "muted" : several && offer.price === best.price ? "good" : "";
   const takeOut = cross(t("removeShop", { site: site.name }), () =>
     act(takeOut, output, () => removeItems(undo, [{ id: offer.id, title: `${offer.title} (${site.name})` }])));
@@ -45,7 +44,8 @@ function offerRow(offer, best, output, several) {
       el("p", { className: "grow" },
         link(offer.url, site.name), resaleTag(offer),
         about && el("span", { className: "small muted", textContent: ` · ${about}` }),
-        several && el("span", { className: "small muted" }, " · ", checked(offer.lastChecked))),
+        several && el("span", { className: "small muted" }, " · ", checked(offer.lastChecked)),
+        problem && el("span", { className: `small problem ${problem.waiting ? "muted" : "error"}`, textContent: problemStory(problem) })),
       el("p", { className: `price ${kind}`, textContent: money(offer.price, offer.currency) }),
       several && takeOut),
     several && offer.history.length > 1 && historyToggle(offer, offer.lastChecked));
@@ -87,12 +87,13 @@ export function shopsBlock(item, output) {
   const find = state.finds[key];
   const canFind = shopsFor([offers[0]]).length > 0;
   const text = searchText(item, find, canFind);
+  const lastProblem = offers.findLastIndex((o) => problemOf(o, state.paused)); // none of them is hidden
   const findNow = el("button", {
     type: "button", className: "text", "data-key": "find", textContent: t("findOthers"),
     onclick: () => act(findNow, output, () => call("find", { id: item.id })),
   });
   return el("div", { className: "stack tight" },
-    shortList("offers:" + key, offers, (o) => offerRow(o, offers[0], output, offers.length > 1), { first: FEW_OFFERS, shown, className: "offers" }),
+    shortList("offers:" + key, offers, (o) => offerRow(o, offers[0], output, offers.length > 1), { first: Math.max(FEW_OFFERS, lastProblem + 1), shown, className: "offers" }),
     find?.maybe.length > 0 && el("div", { className: "maybe" },
       el("h3", { textContent: t("maybeSame") }),
       shortList("maybe:" + key, find.maybe, (page) => maybeRow(page, item, output), { first: FEW_QUESTIONS, shown, className: "questions" })),

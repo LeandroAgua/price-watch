@@ -1,6 +1,7 @@
 import { AppError, BlockedError } from "../errors.js";
 import { DAY, isDay, isoDay } from "../time.js";
 import { startRequest } from "../web/meter.js";
+import { checkOnline } from "../web/online.js";
 import { checkedFlight, flightTitle, isAtTime, MAX_DAYS_AHEAD, TIMES, timesOf } from "./trip.js";
 import { carriersOf } from "./words.js";
 
@@ -29,6 +30,7 @@ async function ask(path, body, key) {
     });
   } catch {
     done();
+    checkOnline(); // it may be our own connection
     throw new AppError("errIgnavUnreachable");
   }
   const { status } = response;

@@ -23,8 +23,8 @@ export function tabOf(watch) {
 export const offersOf = (watches, key) => Object.values(watches).filter((w) => itemKey(w) === key);
 
 const FAILED = 3;
-/** The old price of a shop that is no longer checked does not count either. */
-export const canBuy = (offer) => offer.available !== false && !siteFor(offer.url).refuses && (offer.failures ?? 0) < FAILED && offer.price != null;
+/** The old price of a shop that is no longer checked, or of a page that is gone, does not count either. */
+export const canBuy = (offer) => offer.available !== false && offer.error?.key !== "errGone" && !siteFor(offer.url).refuses && (offer.failures ?? 0) < FAILED && offer.price != null;
 /** Whether automatic checks can still read it. */
 export const canCheck = (watch) => !siteFor(watch.url).refuses && !isOver(watch);
 

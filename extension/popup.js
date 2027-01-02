@@ -17,6 +17,7 @@ import { removeItems } from "./ui/undo.js";
 const itemsNow = async () => toItems(Object.values(await load("watches", {})));
 
 const items = await itemsNow();
+const paused = await load("paused", {});
 setLanguage((await load("settings", {})).language);
 translatePage();
 
@@ -75,7 +76,7 @@ async function showCard({ id }) {
       status(error.message, true);
     }
   };
-  $("list").replaceChildren(removable(watchCard(item, () => openPage(item.id)), item, remove));
+  $("list").replaceChildren(removable(watchCard(item, () => openPage(item.id), { paused }), item, remove));
   $("list").hidden = false;
 }
 
