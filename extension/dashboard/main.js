@@ -41,12 +41,13 @@ keepCheckedTrue();
 isOutdated().then((old) => ($("new-version").hidden = !old));
 $("start-new").onclick = startNewVersion;
 
-let later;
+let later = null;
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.checks) noteChecks(changes.checks.newValue);
   if (changes.watches || changes.paused || changes.finds || changes.searches || changes.offline) {
-    clearTimeout(later);
-    later = setTimeout(async () => {
+    // Waiting for silence would leave the page old while many shops answer, so it draws at most once each time.
+    later ??= setTimeout(async () => {
+      later = null;
       await renderItems();
       refreshDetail();
     }, 200);

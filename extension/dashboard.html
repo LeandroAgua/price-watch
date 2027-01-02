@@ -144,9 +144,8 @@
           <label class="to"><span data-t="flightTo"></span><input id="flight-to" list="places" autocomplete="off" spellcheck="false" required></label>
           <label class="leave"><span data-t="flightDeparture"></span><input id="flight-departure" type="date" required></label>
           <label class="back"><span data-t="flightBack"></span><input id="flight-back" type="date" required></label>
-        </div>
-        <datalist id="places"></datalist>
-        <div class="row spread">
+          <select class="leave-time" id="flight-leaves"></select>
+          <select class="back back-time" id="flight-returns"></select>
           <div class="row options">
             <div class="segment"><button type="button" id="round-trip" data-t="roundTrip"></button><button type="button" id="one-way" data-t="oneWay"></button></div>
             <select id="flight-adults"></select>
@@ -154,6 +153,7 @@
           </div>
           <button class="primary" id="flight-search" data-t="readUrl"></button>
         </div>
+        <datalist id="places"></datalist>
       </form>
       <p id="flight-message" role="status" class="small" hidden></p>
       <div id="flight-results" class="stack"></div>

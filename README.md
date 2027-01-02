@@ -11,7 +11,7 @@ A Chrome extension that follows the prices of products, homes, used cars, flight
 - **Products:** paste the address of a product, or click PriceWatch on its page. The same product in several shops becomes one item with the best price.
 - **Second-hand:** each product also shows matching ads from Vinted and OLX, apart from its price.
 - **Homes and cars:** search several sites at once with filters, follow ads and get alerts of new ones.
-- **Flights:** follow routes and dates, compare the options and see who sells them.
+- **Flights:** follow routes and dates, in the morning, afternoon or evening, compare the options and see who sells them.
 - **Fuel:** find the cheapest stations by town or district and follow their prices. The data is official, from [DGEG](https://precoscombustiveis.dgeg.gov.pt/), for the mainland only.
 - **Alerts:** target price, lowest price in a period, back in stock, or cheaper in another shop. By Chrome notification and WhatsApp.
 - **By type:** each type of product has its own time between checks and its own alert period, which you can change in the settings.
