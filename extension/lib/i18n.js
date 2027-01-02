@@ -13,6 +13,16 @@ export const locale = () => LANGUAGES[current].locale;
 
 export const t = (key, params = {}) => LANGUAGES[current][key].replace(/\{(\w+)\}/g, (all, name) => params[name] ?? all);
 
+/** What `write` gives in each language. */
+export function inEveryLanguage(write) {
+  const before = current;
+  try {
+    return Object.keys(LANGUAGES).map((code) => (setLanguage(code), write()));
+  } finally {
+    current = before;
+  }
+}
+
 /** Fills in the static texts of a page. */
 export function translatePage(root = document) {
   document.documentElement.lang = current;

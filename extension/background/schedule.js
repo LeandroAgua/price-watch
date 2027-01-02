@@ -2,7 +2,9 @@ import { FARE_VERSION } from "../lib/flights/service.js";
 import { bestPage, canCheck, tabOf, toItems, withoutSearches } from "../lib/items.js";
 import { kindOf } from "../lib/match/kinds.js";
 import { cleanPaces } from "../lib/paces.js";
+import { storeError } from "../lib/errors.js";
 import { isPaused } from "../lib/pauses.js";
+import { isPassing } from "../lib/problems.js";
 import { isActiveHour, PAUSE_BETWEEN_REQUESTS_MS, siteFor } from "../lib/sites.js";
 import { load, save } from "../lib/storage.js";
 import { MINUTE, sleep } from "../lib/time.js";
@@ -27,10 +29,12 @@ async function checkDue(deadline) {
   const due = Object.values(await load("watches", {}))
     .filter((w) => (w.nextCheck <= Date.now() || isOldFlight(w)) && canCheck(w) && isActiveHour(siteFor(w.url), new Date()))
     .sort((a, b) => a.nextCheck - b.nextCheck);
+  const down = new Set(); // the sites that are not answering: one page is enough to know
   for (const watch of due) {
+    const { domain } = siteFor(watch.url);
     if (Date.now() > deadline || checksLeft() || isOffline()) break;
-    if (isPaused(await load("paused", {}), watch.url)) continue;
-    await checkWatch(watch.id).catch(() => {}); // the error is saved on the watch
+    if (down.has(domain) || isPaused(await load("paused", {}), watch.url)) continue;
+    await checkWatch(watch.id).catch((error) => isPassing(storeError(error)) && down.add(domain)); // the error is saved on the watch
     await sleep(PAUSE_BETWEEN_REQUESTS_MS);
   }
 }

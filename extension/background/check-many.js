@@ -3,7 +3,7 @@ import { canCheck, tabOf } from "../lib/items.js";
 import { siteFor } from "../lib/sites.js";
 import { load } from "../lib/storage.js";
 import { MINUTE } from "../lib/time.js";
-import { checkOnline } from "../lib/web/online.js";
+import { checkOnline, isOffline } from "../lib/web/online.js";
 import { sendPending } from "./alerts.js";
 import { checkWatch } from "./checks.js";
 import { politely } from "./pace.js";
@@ -46,13 +46,14 @@ async function checkOne(id, domain) {
 async function checkLine() {
   lines += 1;
   try {
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && !isOffline()) {
       const id = checks.left.find((one) => !busy.has(domains.get(one)));
       if (!id) return;
       const domain = domains.get(id);
       busy.add(domain);
       try {
         const refused = !!domain && (await checkOne(id, domain));
+        if (isOffline()) return; // the rest is checked when you are back
         // A site that refuses is not asked again for its other pages.
         await keepChecks(checks.left.filter((one) => one !== id && !(refused && domains.get(one) === domain)));
       } finally {

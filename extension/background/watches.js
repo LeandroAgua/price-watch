@@ -36,7 +36,7 @@ export async function applyReading(watch, reading, watches = {}) {
   if (reading.fuel) watch.fuel = reading.fuel;
   if (reading.photo) watch.photo = reading.photo;
   const nextCheck = nextCheckOf(watches, watch, settings, now);
-  Object.assign(watch, { rules: RULES, lastChecked: now, nextCheck, failures: 0, error: null });
+  Object.assign(watch, { rules: RULES, lastChecked: now, nextCheck, failures: 0, retries: 0, error: null });
   return events;
 }
 

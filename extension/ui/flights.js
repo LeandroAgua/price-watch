@@ -4,10 +4,20 @@ import { carriersOf, datesText, legShort, legText } from "../lib/flights/words.j
 import { money, shortMoney } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { call } from "./call.js";
-import { el, link, note } from "./dom.js";
+import { el, link, note, option } from "./dom.js";
 import { shortList } from "./lists.js";
 
 // The options of a flight, where to buy each one, and the cheaper days around it.
+
+const TIME_NAMES = { "": "anyTime", morning: "morning", afternoon: "afternoon", evening: "evening" };
+/** Fills in a choice of the time of day, and keeps what it had. */
+export function fillTimes(select, label, value = select.value) {
+  select.replaceChildren(...Object.entries(TIME_NAMES).map(([time, text]) => option(time, t(text))));
+  select.value = value;
+  select.title = t("timesAbout");
+  select.setAttribute("aria-label", t(label));
+  return select;
+}
 
 const AIRLINES = 6;
 const FEW_SELLERS = 4;

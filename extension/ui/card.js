@@ -1,9 +1,9 @@
 import { priceLevel, trend } from "../lib/engine.js";
-import { errorText } from "../lib/errors.js";
 import { isOver } from "../lib/flights/trip.js";
 import { flightAbout } from "../lib/flights/words.js";
-import { dateTime, kmText, priceText, shortMoney } from "../lib/format.js";
+import { kmText, priceText, shortMoney } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
+import { isStuck, problemsLine, problemsOf } from "../lib/problems.js";
 import { siteFor } from "../lib/sites.js";
 import { cross, el } from "./dom.js";
 import { photoBox } from "./photo.js";
@@ -11,11 +11,10 @@ import { checked, levelTag, resaleTag } from "./tags.js";
 
 // One item in a list.
 
-/** One plain sentence: what is happening with this item. */
-export function stateOf(watch, pausedUntil) {
+/** One plain sentence: what is happening with this item. `problems` are those of its shops. */
+export function stateOf(watch, problems) {
   if (isOver(watch)) return { text: t("flightOver") };
-  if (pausedUntil > Date.now()) return { kind: "bad", text: t("pausedUntil", { date: dateTime(pausedUntil) }) };
-  if (watch.error) return { kind: "bad", text: errorText(watch.error) };
+  if (isStuck(watch, problems)) return { kind: "bad", text: problemsLine(watch, problems) };
   if (watch.available === false) return { text: t("soldOutNow") };
   if (watch.target == null) return { text: t("willTellLowest") };
   const target = priceText(watch, watch.target);
@@ -42,15 +41,19 @@ function aboutOf(watch, kind) {
   ].filter(Boolean).join(" · ");
 }
 
-function stateLine(watch, pausedUntil) {
-  const state = stateOf(watch, pausedUntil);
-  if (!needsYou(watch, state) && watch.target == null) return null;
-  const mark = { good: "✓ ", bad: "! " }[state.kind] ?? "";
-  return el("span", { className: `small state ${state.kind ?? "muted"}`, textContent: mark + state.text });
+function stateLines(watch, problems) {
+  const state = stateOf(watch, problems);
+  const line = ({ kind, text }) => el("span", { className: `small state ${kind ?? "muted"}`, textContent: ({ good: "✓ ", bad: "! " }[kind] ?? "") + text });
+  // The other shops still have a price, so what will be tried again soon is not worth a line.
+  const some = isStuck(watch, problems) ? [] : problems.filter((one) => !one.waiting);
+  return [
+    (needsYou(watch, state) || watch.target != null) && line(state),
+    some.length > 0 && line({ kind: "bad", text: problemsLine(watch, some) }),
+  ];
 }
 
-/** An item. With `kind` ("homes" or "cars") it has a photo, and `graph` goes next to the price. */
-export function watchCard(watch, onclick, { pausedUntil = 0, kind = null, graph = null } = {}) {
+/** An item. `paused` has the sites that refused us. With `kind` ("homes" or "cars") it has a photo, and `graph` goes next to the price. */
+export function watchCard(watch, onclick, { paused = {}, kind = null, graph = null } = {}) {
   const price = watch.price == null ? "–" : kind ? shortMoney(watch.price, watch.currency) : priceText(watch); // no cents in a house
   const level = watch.price == null ? null : priceLevel(watch, Date.now());
   const seen = checked((watch.offers?.[0] ?? watch).lastChecked); // of the price shown, not of the other shops
@@ -64,7 +67,7 @@ export function watchCard(watch, onclick, { pausedUntil = 0, kind = null, graph 
         aboutOf(watch, kind),
         options > 1 && el("span", { className: "see", textContent: ` · ${t("seeOptions", { n: options })} ›` }),
         seen && " · ", seen, resaleTag(watch)),
-      stateLine(watch, pausedUntil)),
+      ...stateLines(watch, problemsOf(watch, paused))),
     graph,
     el("span", { className: "card-price" },
       el("span", { className: "price", textContent: price }),

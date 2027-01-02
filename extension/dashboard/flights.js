@@ -8,7 +8,7 @@ import { everyFor, minutesFor } from "../lib/paces.js";
 import { isoDay } from "../lib/time.js";
 import { act, call } from "../ui/call.js";
 import { $, cross, el, option, showText } from "../ui/dom.js";
-import { dateFinder, flightOptions } from "../ui/flights.js";
+import { dateFinder, fillTimes, flightOptions } from "../ui/flights.js";
 import { trackForm } from "../ui/follow.js";
 import { openDetail } from "./detail/detail.js";
 import { openSettings } from "./settings/settings.js";
@@ -19,7 +19,6 @@ const MOST_PEOPLE = 9;
 const PLACES = ["flight-from", "flight-to"];
 const DAYS = ["flight-departure", "flight-back"];
 const HOURS = { "flight-leaves": "flightLeavesWhen", "flight-returns": "flightReturnsWhen" };
-const TIME_NAMES = { "": "anyTime", morning: "morning", afternoon: "afternoon", evening: "evening" };
 const status = (text, isError) => showText($("flight-message"), text, isError);
 
 // ---------- what does not change with each search ----------
@@ -30,13 +29,7 @@ function fillForm() {
   for (const id of PLACES) $(id).placeholder = t("flightPlace");
   for (const id of DAYS) Object.assign($(id), { min: isoDay(new Date()), max: lastDay() });
   for (const name of ["title", "aria-label"]) $("flight-swap").setAttribute(name, t("swap"));
-  for (const [id, label] of Object.entries(HOURS)) {
-    const time = $(id).value; // drawn again when the language changes
-    $(id).replaceChildren(...Object.entries(TIME_NAMES).map(([value, text]) => option(value, t(text))));
-    $(id).value = time;
-    $(id).setAttribute("aria-label", t(label));
-    $(id).title = t("timesAbout");
-  }
+  for (const [id, label] of Object.entries(HOURS)) fillTimes($(id), label);
   const people = $("flight-adults").value || "1";
   $("flight-adults").replaceChildren(...Array.from({ length: MOST_PEOPLE }, (_, i) => option(i + 1, peopleText(i + 1))));
   $("flight-adults").value = people;

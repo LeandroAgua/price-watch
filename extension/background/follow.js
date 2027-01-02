@@ -1,5 +1,5 @@
 import { AppError } from "../lib/errors.js";
-import { checkedFlight, flightUrl } from "../lib/flights/trip.js";
+import { atTimes, checkedFlight, flightUrl, hasOwnTitle } from "../lib/flights/trip.js";
 import { stationIn } from "../lib/fuel/stations.js";
 import { itemKey, offersOf, setTarget } from "../lib/items.js";
 import { isPaused } from "../lib/pauses.js";
@@ -110,6 +110,33 @@ export const update = ({ id, title, target }) =>
     }
     await save({ watches });
   });
+
+/** Another time of day for a flight you follow. It is only changed if there are flights at that time. */
+export async function changeTimes({ id, leaves, returns }) {
+  const followed = (watches) => {
+    if (!watches[id]?.flight) throw new AppError("errNotTracked");
+    return watches[id];
+  };
+  const old = followed(await load("watches", {}));
+  const flight = checkedFlight(atTimes(old.flight, { leaves, returns }));
+  if (flightUrl(flight) === old.url) return;
+  const { existing, reading, url } = await preview({ flight });
+  if (existing) throw new AppError("errSameFlight");
+  await exclusive(async () => {
+    const watches = await load("watches", {});
+    const { createdAt, target, targetMet, title, ...before } = followed(watches);
+    if (byUrl(watches, url)) throw new AppError("errSameFlight"); // followed while we were asking
+    // The prices so far are of other flights: compared with them, the new ones would raise false alerts.
+    const name = hasOwnTitle({ title, flight: before.flight }) ? reading.title : title;
+    const watch = newWatch(url, reading, { id, createdAt, target, targetMet, title: name, kind: "flight", flight });
+    watches[id] = watch;
+    const events = await applyReading(watch, reading, watches);
+    await save({ watches });
+    await addAlerts(events);
+  });
+  await chrome.storage.session.remove("preview:" + url);
+  sendPending();
+}
 
 /** A shop you took out of an item must not be found again. Undoing it allows it again. */
 async function refuse(watches, removed, on) {

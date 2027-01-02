@@ -2,7 +2,6 @@ import { priceLevel, trend } from "../lib/engine.js";
 import { isOver } from "../lib/flights/trip.js";
 import { groupWatches, matches } from "../lib/groups.js";
 import { t } from "../lib/i18n.js";
-import { pausedUntil } from "../lib/pauses.js";
 import { GROUPS, siteFor } from "../lib/sites.js";
 import { removable, watchCard } from "../ui/card.js";
 import { smallChart } from "../ui/charts/price.js";
@@ -52,7 +51,7 @@ export async function removeFromList(items) {
 }
 
 function card(item) {
-  const look = { pausedUntil: pausedUntil(state.paused, item.url), kind: isSearched() ? state.tab : null, graph: hasForm() && smallChart(item) };
+  const look = { paused: state.paused, kind: isSearched() ? state.tab : null, graph: hasForm() && smallChart(item) };
   if (isChoosing()) return chooseCard(item, look);
   return removable(watchCard(item, () => openDetail(item.id), look), item, () => removeFromList([item]));
 }

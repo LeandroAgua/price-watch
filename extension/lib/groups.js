@@ -1,7 +1,7 @@
 import { priceLevel } from "./engine.js";
 import { bestPage } from "./items.js";
 import { kindOf } from "./match/kinds.js";
-import { isPaused } from "./pauses.js";
+import { isStuck, problemsOf } from "./problems.js";
 import { GROUPS, siteFor } from "./sites.js";
 import { groupBy, plain } from "./text.js";
 
@@ -17,7 +17,7 @@ export function matches(query, ...texts) {
 const STATUSES = ["reached", "record", "down", "up", "problem", "same"];
 
 function statusOf(watch, paused, now) {
-  if (watch.error || isPaused(paused, watch.url, now)) return "problem";
+  if (isStuck(watch, problemsOf(watch, paused, now))) return "problem";
   return watch.targetMet ? "reached" : priceLevel(watch, now);
 }
 

@@ -5,6 +5,7 @@ import { READERS } from "../readers/index.js";
 import { siteFor } from "../sites.js";
 import { DAY } from "../time.js";
 import { startRequest } from "./meter.js";
+import { checkOnline } from "./online.js";
 import { isAllowed, parseRobots } from "./robots.js";
 
 // Everything that is read from shops goes through here.
@@ -39,6 +40,7 @@ async function get(url, why, { read = textOf, seconds = 25 } = {}) {
     response = await fetch(url, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(seconds * 1000) });
     text = await read(response);
   } catch {
+    checkOnline(); // it may be our own connection
     throw new AppError("errUnreachable");
   } finally {
     done(text == null ? 0 : response.status, text);
